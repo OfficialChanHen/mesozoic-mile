@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent } from "react";
 import { Caption } from "@/components/Caption";
 import { Ruler } from "@/components/Ruler";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -9,12 +9,14 @@ import { StopList } from "@/components/StopList";
 import { MILE_START } from "@/data/periods";
 import { stops } from "@/data/stops";
 import { rememberedPlace, rememberPlace } from "@/lib/place";
-import { clampProgress, maAt, nearestStop, restingPoint, stepFrom, stopHref, swipe } from "@/lib/walk";
+import { clampProgress, maAt, nearestStop, restingPoint, stepFrom, stopHref, swipe, swipeTo } from "@/lib/walk";
 import { biomeAt } from "@/scene/biomes";
 import type { World } from "@/scene/world";
 
 const dates = stops.map((stop) => stop.ma);
 const LAST = stops.length - 1;
+/** How far a finger moves, in pixels, before it's clear which way it's going, and before a swipe counts. */
+const [SLOP, SWIPE] = [8, 40];
 /** Idle movement is slow, so it doesn't need every frame. */
 const IDLE_FRAME = 1000 / 30;
 
@@ -36,6 +38,8 @@ export function Walk() {
   const motion = useRef<Motion>(null);
   /** Where an arrow press is still scrolling to. */
   const bound = useRef<number>(null);
+  /** The finger on the walk: where it landed, and whether it's moving sideways. */
+  const touch = useRef<{ id: number; x: number; y: number; from: number; sideways: boolean }>(null);
   const [ma, setMa] = useState(dates[0]);
   const [current, setCurrent] = useState(0);
   const [ends, setEnds] = useState({ start: true, end: false });
@@ -49,12 +53,12 @@ export function Walk() {
   }, []);
 
   /** Takes a point between stops too, such as 5.4. */
-  const goTo = useCallback((index: number, smooth: boolean) => {
+  const goTo = useCallback((index: number, smooth: boolean, swiped = false) => {
     const el = walk.current!;
     const top = el.offsetTop + (el.offsetHeight / stops.length) * index;
     if (!smooth || prefersStill() || !motion.current) return scrollTo({ top, behavior: "instant" });
     bound.current = index;
-    motion.current.scrollToward(top, () => (bound.current = null));
+    motion.current.scrollToward(top, swiped, () => (bound.current = null));
   }, []);
 
   // A layout effect, so it stops listening before the next page scrolls itself to the top.
@@ -114,7 +118,7 @@ export function Walk() {
         stopResting = loaded.restOnStops(
           walk.current!,
           () => (walk.current!.offsetHeight / stops.length) * LAST,
-          (share) => (prefersStill() ? share : restingPoint(share * LAST, stops.length) / LAST),
+          (share) => (prefersStill() || touch.current?.sideways ? share : restingPoint(share * LAST, stops.length) / LAST),
         );
       }
       setReady(true);
@@ -205,13 +209,40 @@ export function Walk() {
     if (index >= 0 && index !== nearestStop(progress.current, stops.length)) goTo(index, false);
   };
 
+  // The captions move sideways, so people swipe sideways. The browser still does all the up and down
+  // scrolling (see touch-action on the stage) and cancels these events as soon as it does.
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType === "mouse") return;
+    touch.current = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY, from: scrolled(), sideways: false } : null;
+  };
+  const onPointerMove = (event: PointerEvent) => {
+    const t = touch.current;
+    if (!t || event.pointerId !== t.id) return;
+    const [x, y] = [event.clientX - t.x, event.clientY - t.y];
+    if (!t.sideways) {
+      if (Math.abs(x) < SLOP || Math.abs(x) < Math.abs(y)) return;
+      t.sideways = true;
+      motion.current?.halt(window);
+      bound.current = null;
+    }
+    goTo(clampProgress(t.from - x / innerWidth, stops.length), false);
+  };
+  const onPointerEnd = (event: PointerEvent) => {
+    const t = touch.current;
+    touch.current = null;
+    if (!t?.sideways) return;
+    const x = event.clientX - t.x;
+    const far = event.type === "pointerup" && Math.abs(x) >= SWIPE;
+    goTo(far ? swipeTo(t.from, scrolled(), x < 0 ? 1 : -1, stops.length) : t.from, true, true);
+  };
+
   return (
     <>
       <SiteHeader>
         <StopList current={current} />
       </SiteHeader>
       <main id="main" ref={walk} data-walk className="walk" style={{ "--stops": stops.length } as CSSProperties}>
-        <div ref={stage} className="stage" data-testid="stage" data-ready={ready} data-stop={stops[current].id} data-scene={scene} style={look(0)}>
+        <div ref={stage} className="stage" data-testid="stage" data-ready={ready} data-stop={stops[current].id} data-scene={scene} style={look(0)} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}>
           <div className="window" data-testid="window">
             <canvas ref={canvas} aria-hidden="true" hidden={scene === "still"} />
             {scene === "still" && <Image src={`/stills/${stops[current].id}.webp`} alt={`The landscape at this stop: ${stops[current].title}`} width={1200} height={675} />}

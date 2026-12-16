@@ -37,6 +37,12 @@ export function stepFrom(progress: number, by: 1 | -1, count: number) {
   return clampProgress(by > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1, count);
 }
 
+/** Where a sideways swipe lands: the next stop that way, or farther if it was dragged past that. */
+export function swipeTo(from: number, at: number, by: 1 | -1, count: number) {
+  const next = stepFrom(from, by, count);
+  return by > 0 ? Math.max(next, nearestStop(at, count)) : Math.min(next, nearestStop(at, count));
+}
+
 /** Sideways position of a caption: 0 in place, 1 next in line on the right, -1 gone to the left. */
 export function swipe(index: number, progress: number) {
   const ahead = index - progress;

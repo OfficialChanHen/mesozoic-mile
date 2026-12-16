@@ -12,9 +12,9 @@ export const glide = (shown: { at: number }, to: number, paint: () => void) =>
 
 export const halt = (target: object) => gsap.killTweensOf(target);
 
-/** Walks the page to a position. Any scroll by the visitor takes over. */
-export const scrollToward = (y: number, done: () => void) =>
-  gsap.to(window, { scrollTo: { y, autoKill: true }, duration: 1.3, ease: "power2.inOut", overwrite: true, onComplete: done, onInterrupt: done });
+/** Walks the page to a position, or finishes a swipe already under way. Any scroll by the visitor takes over. */
+export const scrollToward = (y: number, swiped: boolean, done: () => void) =>
+  gsap.to(window, { scrollTo: { y, autoKill: true }, duration: swiped ? 0.5 : 1.3, ease: swiped ? "power2.out" : "power2.inOut", overwrite: true, onComplete: done, onInterrupt: done });
 
 /** Once scrolling has stopped for a moment, eases to wherever `settle` says. Both ends are shares of the walk. */
 export function restOnStops(walk: HTMLElement, length: () => number, settle: (share: number) => number) {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { clampProgress, formatMa, maAt, milesWalked, nearestStop, periodAt, restingPoint, stepFrom, swipe } from "./walk";
+import { clampProgress, formatMa, maAt, milesWalked, nearestStop, periodAt, restingPoint, stepFrom, swipe, swipeTo } from "./walk";
 
 const dates = [251.9, 247, 231, 66];
 
@@ -88,4 +88,14 @@ describe("the walk", () => {
     expect(formatMa(201.4)).toBe("201.4");
     expect(formatMa(186.04)).toBe("186");
   });
+});
+
+test("a swipe goes one stop on, from between stops to the nearest side, and never past the ends", () => {
+  expect(swipeTo(3, 3.2, 1, 14)).toBe(4);
+  expect(swipeTo(3, 2.8, -1, 14)).toBe(2);
+  expect(swipeTo(5.4, 5.6, 1, 14)).toBe(6);
+  expect(swipeTo(5.4, 5.2, -1, 14)).toBe(5);
+  expect(swipeTo(5.7, 6.6, 1, 14)).toBe(7);
+  expect(swipeTo(13, 13, 1, 14)).toBe(13);
+  expect(swipeTo(0, 0, -1, 14)).toBe(0);
 });
