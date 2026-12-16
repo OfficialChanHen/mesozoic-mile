@@ -4,7 +4,7 @@ Mesozoic Mile: the age of dinosaurs as a one-mile walk, plus a collection of din
 
 ## Milestones
 
-- [ ] **Tier 1:** the walk (13 stops, ruler, continuous 3D landscape), 12 dossiers, info pages, live on Vercel
+- [x] **Tier 1:** the walk (13 stops, ruler, continuous 3D landscape), 12 dossiers, info pages, live on Vercel
 - [ ] **Tier 2:** about 60 dossiers, search and filters, linked relatives, "alive at the same time"
 - [ ] **Tier 3:** the impact as the signature moment, more life in the landscape, share images per dossier
 - [ ] **Tier 4:** full pre-launch audit
@@ -27,6 +27,7 @@ Stop for the owner's review after each tier.
 - **60 dossiers, not 100.** Pictures are the limit, not pages. One parametric builder covers about 60 genera before animals start to look alike, and each fact needs checking by hand.
 - **Plain CSS, three.js used directly.** Few screens and one scene don't need more.
 - **Each stop's animals disappear 0.9 stops away,** and plants are batched per stop. The first keeps species that never met apart on wide screens. The second keeps the scene under 80,000 triangles and 40 draw calls.
+- **The world is built in slices with blended colors cached,** because building it in one go froze slow phones. Lighthouse on a machine with no graphics card still reports about 1.7 s of blocking time on the walk. Check on a real phone in tier 4.
 - **Follow the system's light or dark setting,** with no switch.
 
 ## Facts to watch
@@ -34,3 +35,4 @@ Stop for the owner's review after each tier.
 - Period boundaries: ICS chart. The Jurassic/Cretaceous boundary is 143.1 Ma in the 2024 and later charts (older sources say 145).
 - Euparkeria is a close relative of the dinosaurs' ancestors, not an ancestor. Dated to about 247 Ma, tentatively.
 - Brachiosaurus and Stegosaurus shared the Morrison Formation. Archaeopteryx is from Germany, so it has its own stop.
+- Euparkeria has no reliable published weight, so its dossier says so. Archaeopteryx's weight (0.5 to 1 kg) comes from secondary sources.
