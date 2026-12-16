@@ -20,3 +20,26 @@ export const milesWalked = (ma: number) => (MILE_START - ma) / (MILE_START - MIL
 export const periodAt = (ma: number): Period => periods.findLast((period) => ma <= period.from) ?? periods[0];
 
 export const formatMa = (ma: number) => String(Math.round(ma * 10) / 10);
+
+/** How near a stop has to be, as a share of the way to the next, before it pulls the visitor in. */
+const PULL = 0.18;
+
+/** Where the walk settles once scrolling stops: on a stop that's close, otherwise right where it is. */
+export function restingPoint(progress: number, count: number) {
+  const p = clampProgress(progress, count);
+  const stop = Math.round(p);
+  return Math.abs(p - stop) <= PULL ? stop : p;
+}
+
+/** The stop an arrow leads to. From between two stops, that's the one on either side. */
+export function stepFrom(progress: number, by: 1 | -1, count: number) {
+  const from = restingPoint(progress, count);
+  return clampProgress(by > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1, count);
+}
+
+/** Sideways position of a caption: 0 in place, 1 next in line on the right, -1 gone to the left. */
+export function swipe(index: number, progress: number) {
+  const ahead = index - progress;
+  const t = Math.min(Math.max((Math.abs(ahead) - 0.22) / 0.56, 0), 1);
+  return t && Math.sign(ahead) * Math.max(t * t * (3 - 2 * t), Math.abs(ahead) > 1 ? Math.abs(ahead) : 0);
+}

@@ -31,10 +31,6 @@ html {
   scroll-padding-top: 0;
 }
 
-/* The walk only: scrolling rests on a stop. */
-html:has([data-walk]) { scroll-snap-type: y mandatory; }
-html:has([data-walk]) .footer { scroll-snap-align: end; }
-
 h1, h2, h3 { line-height: 1.15; font-weight: 700; text-wrap: balance; letter-spacing: -0.01em; }
 p { text-wrap: pretty; }
 ul, ol { list-style: none; padding: 0; }
@@ -109,7 +105,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* The walk */
 .walk { position: relative; height: calc(var(--stops) * 100lvh); }
-.mark { position: absolute; top: calc(var(--index) * 100lvh); left: 0; width: 1px; height: 100lvh; pointer-events: none; scroll-snap-align: start; }
+.mark { position: absolute; top: calc(var(--index) * 100lvh); left: 0; width: 1px; height: 100lvh; pointer-events: none; }
 
 .stage { position: sticky; top: 0; height: 100dvh; padding-top: var(--header); display: flex; flex-direction: column; overflow: clip; }
 .window { position: relative; flex: 1; min-height: 7rem; overflow: clip; background: linear-gradient(var(--sky), var(--horizon) 62%); }
@@ -138,29 +134,33 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .tape-end { top: 0; width: 4px; height: 100%; background: #ff6a33; }
 .needle { position: absolute; left: calc(50% - 1.5px); bottom: 0; width: 3px; height: 1rem; background: #fff; box-shadow: 0 0 0 1px var(--sign-deep); }
 
-.captions { overflow: clip; background: var(--surface); }
-.captions ol { display: flex; transform: translateX(calc(var(--progress) * -100%)); will-change: transform; }
-.caption { flex: 0 0 100%; min-width: 0; padding: 0.875rem var(--edge) 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.captions { container-type: inline-size; overflow: clip; background: var(--surface); }
+.captions ol { display: grid; }
+/* All captions share one place. Each part has a little further to travel than the one above it. */
+.caption { grid-area: 1 / 1; --lag: 0rem; min-width: 0; padding: 0.875rem var(--edge) 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.caption > * { transform: translateX(calc(var(--away) * 100cqw + clamp(-1, var(--away), 1) * var(--lag))); }
+.story { --lag: 5rem; }
+.caption-links { --lag: 10rem; }
 .caption-still { display: none; }
 .caption h1, .caption h2 { font-size: 1.5rem; }
 .place { font-size: 0.9375rem; color: var(--soft); }
 .story { max-width: 34rem; line-height: 1.45; }
 .caption-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: auto; padding-top: 0.25rem; }
+.caption-links[data-many] .button { padding-inline: 0.5625rem; }
 
 @media (max-width: 22rem) {
   .caption { padding-block: 0.625rem 0.75rem; gap: 0.375rem; }
   .caption h1, .caption h2 { font-size: 1.375rem; }
   .story { line-height: 1.375; }
-  .caption-links .button { padding-inline: 0.875rem; }
 }
 
 /* No JavaScript: an ordinary page, one stop after another. */
 @media (scripting: none) {
   .walk, .stage { height: auto; position: static; }
-  html:has([data-walk]) { scroll-snap-type: none; }
   .window, .ruler, .mark, .header button { display: none; }
-  .captions ol { flex-direction: column; transform: none; gap: 2rem; }
-  .captions .caption { display: flex; flex-direction: column; max-width: 44rem; }
+  .captions ol { gap: 2rem; }
+  .captions .caption > * { transform: none; }
+  .captions .caption { grid-area: auto; display: flex; flex-direction: column; max-width: 44rem; }
   .caption-still { display: block; border-radius: 6px; }
 }
 
@@ -235,6 +235,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   :root { --edge: 2rem; --myr: 12px; }
   .caption { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); grid-template-rows: auto 1fr; column-gap: 2rem; padding-block: 1.5rem 1.75rem; }
   .caption-title { grid-row: 1 / 3; }
+  /* Side by side, more lag than the gap between captions would run one into the next. */
+  .story { --lag: 1.75rem; }
+  .caption-links { --lag: 3.5rem; }
   .caption h1, .caption h2 { font-size: 2rem; }
   .story { font-size: 1.125rem; line-height: 1.5; }
   .caption-links { margin-top: 0; }
@@ -252,6 +255,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .readout span { display: inline; margin-left: 0.75rem; font-size: 1rem; }
   .caption { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(11rem, 2fr); grid-template-rows: auto; min-height: 11rem; }
   .caption-title { grid-row: auto; }
+  .story { --lag: 2.5rem; }
+  .caption-links { --lag: 5rem; }
   .caption h1, .caption h2 { font-size: 2.25rem; }
   .caption-links { flex-direction: column; align-items: stretch; align-self: start; padding-top: 0; }
   .collection ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }

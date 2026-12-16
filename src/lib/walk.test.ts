@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { clampProgress, formatMa, maAt, milesWalked, nearestStop, periodAt } from "./walk";
+import { clampProgress, formatMa, maAt, milesWalked, nearestStop, periodAt, restingPoint, stepFrom, swipe } from "./walk";
 
 const dates = [251.9, 247, 231, 66];
 
@@ -27,6 +27,45 @@ describe("the walk", () => {
     expect(nearestStop(1.49, 4)).toBe(1);
     expect(nearestStop(1.5, 4)).toBe(2);
     expect(nearestStop(7, 4)).toBe(3);
+  });
+
+  test("a stop only pulls in a visitor who is already close", () => {
+    expect(restingPoint(2.1, 4)).toBe(2);
+    expect(restingPoint(1.86, 4)).toBe(2);
+    expect(restingPoint(2.3, 4)).toBe(2.3);
+    expect(restingPoint(1.5, 4)).toBe(1.5);
+    expect(restingPoint(2.95, 4)).toBe(3);
+    expect(restingPoint(-1, 4)).toBe(0);
+  });
+
+  test("a caption holds still near its stop, then swipes away in the direction of travel", () => {
+    expect(swipe(2, 2)).toBe(0);
+    expect(swipe(2, 2.18)).toBe(0);
+    expect(swipe(2, 2.45)).toBeLessThan(0);
+    expect(swipe(2, 3)).toBe(-1);
+    expect(swipe(2, 1.6)).toBeGreaterThan(0);
+    expect(swipe(2, 1)).toBe(1);
+  });
+
+  test("captions further off wait in line instead of piling up", () => {
+    expect(swipe(4, 1)).toBe(3);
+    expect(swipe(0, 2.5)).toBe(-2.5);
+  });
+
+  test("one caption swipes in exactly as the last one swipes out, so they never overlap", () => {
+    for (let p = 0; p <= 1; p += 0.01) expect(swipe(1, p) - swipe(0, p)).toBeCloseTo(1);
+  });
+
+  test("the arrows step on from a stop, and to the stop on either side from in between", () => {
+    expect(stepFrom(1, 1, 4)).toBe(2);
+    expect(stepFrom(1, -1, 4)).toBe(0);
+    expect(stepFrom(1.1, 1, 4)).toBe(2);
+    expect(stepFrom(1.9, -1, 4)).toBe(1);
+    expect(stepFrom(1.4, 1, 4)).toBe(2);
+    expect(stepFrom(1.6, -1, 4)).toBe(1);
+    expect(stepFrom(0, -1, 4)).toBe(0);
+    expect(stepFrom(0.4, -1, 4)).toBe(0);
+    expect(stepFrom(3, 1, 4)).toBe(3);
   });
 
   test("the whole age of dinosaurs is exactly one mile", () => {

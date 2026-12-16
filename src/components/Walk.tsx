@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { StopList } from "@/components/StopList";
 import { MILE_START } from "@/data/periods";
 import { stops } from "@/data/stops";
-import { clampProgress, maAt, nearestStop } from "@/lib/walk";
+import { clampProgress, maAt, nearestStop, restingPoint, stepFrom, swipe } from "@/lib/walk";
 import { biomeAt } from "@/scene/biomes";
 import type { World } from "@/scene/world";
 
@@ -16,6 +16,8 @@ const dates = stops.map((stop) => stop.ma);
 const LAST = stops.length - 1;
 /** Idle movement is slow, so it doesn't need every frame. */
 const IDLE_FRAME = 1000 / 30;
+
+type Motion = typeof import("@/lib/motion");
 
 const prefersStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -28,49 +30,99 @@ export function Walk() {
   const walk = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const captions = useRef<HTMLOListElement>(null);
   const progress = useRef(0);
+  const motion = useRef<Motion>(null);
+  /** Where an arrow press is still scrolling to. */
+  const bound = useRef<number>(null);
   const [ma, setMa] = useState(dates[0]);
   const [current, setCurrent] = useState(0);
+  const [ends, setEnds] = useState({ start: true, end: false });
   const [ready, setReady] = useState(false);
   const [scene, setScene] = useState<"loading" | "ready" | "still">("loading");
 
-  const goTo = useCallback((index: number, behavior: ScrollBehavior) => {
+  /** The scroll position in stops. */
+  const scrolled = useCallback(() => {
     const el = walk.current!;
-    const stop = clampProgress(index, stops.length);
-    scrollTo({ top: el.offsetTop + (el.offsetHeight / stops.length) * stop, behavior: prefersStill() ? "instant" : behavior });
+    return clampProgress((scrollY - el.offsetTop) / (el.offsetHeight / stops.length), stops.length);
+  }, []);
+
+  const goTo = useCallback((index: number, smooth: boolean) => {
+    const el = walk.current!;
+    const top = el.offsetTop + (el.offsetHeight / stops.length) * index;
+    if (!smooth || prefersStill() || !motion.current) return scrollTo({ top, behavior: "instant" });
+    bound.current = index;
+    motion.current.scrollToward(top, () => (bound.current = null));
   }, []);
 
   useEffect(() => {
     let settled: ReturnType<typeof setTimeout>;
-    const follow = () => {
-      const el = walk.current!;
-      const exact = clampProgress((scrollY - el.offsetTop) / (el.offsetHeight / stops.length), stops.length);
-      const p = prefersStill() ? Math.round(exact) : exact;
+    let gone = false;
+    let stopResting: (() => void) | undefined;
+    let last = 0;
+    const shown = { at: 0 };
+
+    const paint = () => {
+      const p = shown.at;
       progress.current = p;
-      const stop = nearestStop(p, stops.length);
       for (const [name, value] of Object.entries(look(p))) stage.current!.style.setProperty(name, String(value));
+      [...captions.current!.children].forEach((caption, i) => (caption as HTMLElement).style.setProperty("--away", String(swipe(i, p))));
       setMa(Math.round(maAt(p, dates) * 10) / 10);
-      setCurrent(stop);
+      setCurrent(nearestStop(p, stops.length));
+    };
+
+    const follow = () => {
+      const exact = scrolled();
+      const still = prefersStill();
+      const to = still ? Math.round(exact) : exact;
+      // A leap, such as a link to another stop, shows its new place at once. Scrolling glides there.
+      const leap = Math.abs(exact - last) > 1;
+      last = exact;
+      if (still || leap || !motion.current) {
+        motion.current?.halt(shown);
+        shown.at = to;
+        paint();
+      } else motion.current.glide(shown, to, paint);
+
+      const rest = restingPoint(to, stops.length);
+      setEnds((was) => (was.start === (rest === 0) && was.end === (rest === LAST) ? was : { start: rest === 0, end: rest === LAST }));
       clearTimeout(settled);
       settled = setTimeout(() => {
+        const stop = nearestStop(scrolled(), stops.length);
         const hash = stop ? `#${stops[stop].id}` : "";
         if (location.hash !== hash) history.replaceState(history.state, "", location.pathname + hash);
       }, 200);
     };
+
     // Wait a frame so the browser has already moved to a linked stop.
-    const first = requestAnimationFrame(() => {
+    const first = requestAnimationFrame(async () => {
       follow();
+      addEventListener("scroll", follow, { passive: true });
+      addEventListener("resize", follow);
+      // Without it the walk still follows the scroll, only less smoothly.
+      const loaded = await import("@/lib/motion").catch(() => null);
+      if (gone) return;
+      if (loaded) {
+        motion.current = loaded;
+        stopResting = loaded.restOnStops(
+          walk.current!,
+          () => (walk.current!.offsetHeight / stops.length) * LAST,
+          (share) => (prefersStill() ? share : restingPoint(share * LAST, stops.length) / LAST),
+        );
+      }
       setReady(true);
     });
-    addEventListener("scroll", follow, { passive: true });
-    addEventListener("resize", follow);
     return () => {
+      gone = true;
       cancelAnimationFrame(first);
       clearTimeout(settled);
       removeEventListener("scroll", follow);
       removeEventListener("resize", follow);
+      motion.current?.halt(shown);
+      motion.current?.halt(window);
+      stopResting?.();
     };
-  }, []);
+  }, [scrolled]);
 
   useEffect(() => {
     let world: World | undefined;
@@ -143,7 +195,7 @@ export function Walk() {
   const onFocus = (event: FocusEvent<HTMLOListElement>) => {
     const caption = event.target.closest("li");
     const index = [...event.currentTarget.children].indexOf(caption!);
-    if (index >= 0 && index !== nearestStop(progress.current, stops.length)) goTo(index, "instant");
+    if (index >= 0 && index !== nearestStop(progress.current, stops.length)) goTo(index, false);
   };
 
   return (
@@ -157,11 +209,11 @@ export function Walk() {
             <canvas ref={canvas} aria-hidden="true" hidden={scene === "still"} />
             {scene === "still" && <Image src={`/stills/${stops[current].id}.webp`} alt={`The landscape at this stop: ${stops[current].title}`} width={1200} height={675} />}
           </div>
-          <Ruler ma={ma} current={current} onStep={(by) => goTo(Math.min(current + by, LAST), "smooth")} />
+          <Ruler ma={ma} ends={ends} onStep={(by) => goTo(stepFrom(bound.current ?? scrolled(), by, stops.length), true)} />
           <div className="captions">
-            <ol onFocus={onFocus}>
+            <ol ref={captions} onFocus={onFocus}>
               {stops.map((stop, i) => (
-                <Caption key={stop.id} stop={stop} index={i} onStart={() => goTo(1, "smooth")} />
+                <Caption key={stop.id} stop={stop} index={i} onStart={() => goTo(1, true)} />
               ))}
             </ol>
           </div>

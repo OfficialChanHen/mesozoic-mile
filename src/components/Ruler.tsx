@@ -6,13 +6,13 @@ import { formatMa, milesWalked, periodAt } from "@/lib/walk";
 const at = (ma: number, rest: CSSProperties = {}) => ({ "--at": MILE_START - ma, ...rest }) as CSSProperties;
 const tens = Array.from({ length: 19 }, (_, i) => 250 - i * 10);
 
-type Props = { ma: number; current: number; onStep: (by: number) => void };
+type Props = { ma: number; ends: { start: boolean; end: boolean }; onStep: (by: 1 | -1) => void };
 
 /** A tape measure of time that slides under a fixed needle. */
-export function Ruler({ ma, current, onStep }: Props) {
+export function Ruler({ ma, ends, onStep }: Props) {
   return (
     <div className="ruler">
-      <button type="button" aria-label="Previous stop" disabled={current === 0} onClick={() => onStep(-1)}>
+      <button type="button" aria-label="Previous stop" disabled={ends.start} onClick={() => onStep(-1)}>
         <Arrow />
       </button>
       <p className="readout" data-testid="readout">
@@ -21,7 +21,7 @@ export function Ruler({ ma, current, onStep }: Props) {
           {periodAt(ma).name}, {milesWalked(ma).toFixed(2)} mile walked
         </span>
       </p>
-      <button type="button" aria-label="Next stop" disabled={current === stops.length - 1} onClick={() => onStep(1)} className="next">
+      <button type="button" aria-label="Next stop" disabled={ends.end} onClick={() => onStep(1)} className="next">
         <Arrow />
       </button>
       <div className="tape" aria-hidden="true">

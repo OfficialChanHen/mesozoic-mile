@@ -1,18 +1,40 @@
 import { expect, test } from "@playwright/test";
 import { stops } from "../src/data/stops";
-import { atStop, captionOffset, readout, scrollToProgress, stage, startWalk } from "./helpers";
+import { atStop, captionOffset, readout, scrolledTo, scrollToProgress, stage, startWalk } from "./helpers";
 
-test("scrolling down moves the world left, and scrolling up brings it back", async ({ page }) => {
+test("captions swipe out and in with the scroll, both ways", async ({ page }) => {
   await startWalk(page);
-  expect(await captionOffset(page, "The first dinosaurs")).toBe(2);
+  const [before, after] = ["Before the dinosaurs", "The first dinosaurs"];
+  expect(await captionOffset(page, after)).toBe(2);
+  await scrollToProgress(page, 1);
+  await expect.poll(() => captionOffset(page, before)).toBe(0);
   await scrollToProgress(page, 1.5);
-  await expect.poll(() => captionOffset(page, "The first dinosaurs")).toBe(0.5);
+  await expect.poll(() => captionOffset(page, before)).toBe(-0.5);
+  await expect.poll(() => captionOffset(page, after)).toBe(0.5);
   await expect(readout(page)).toContainText("239 million years ago");
   await scrollToProgress(page, 2);
-  await expect.poll(() => captionOffset(page, "The first dinosaurs")).toBe(0);
+  await expect.poll(() => captionOffset(page, before)).toBe(-1);
+  await expect.poll(() => captionOffset(page, after)).toBe(0);
   await scrollToProgress(page, 1);
-  await expect.poll(() => captionOffset(page, "The first dinosaurs")).toBe(1);
+  await expect.poll(() => captionOffset(page, after)).toBe(1);
   await atStop(page, "euparkeria");
+});
+
+test("the walk glides after the scroll instead of jumping with it", async ({ page }) => {
+  await startWalk(page);
+  const offsets = await page.evaluate(async () => {
+    const title = document.querySelector(".caption-title")!;
+    const walk = document.querySelector<HTMLElement>("[data-walk]")!;
+    scrollTo({ top: walk.offsetTop + innerHeight * 0.6, behavior: "instant" });
+    const seen: number[] = [];
+    const end = performance.now() + 1200;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      seen.push(new DOMMatrix(getComputedStyle(title).transform).m41);
+    }
+    return seen;
+  });
+  expect(new Set(offsets).size).toBeGreaterThan(4);
 });
 
 test("the ruler slides to scale under the needle", async ({ page }) => {
@@ -31,18 +53,54 @@ test("the ruler slides to scale under the needle", async ({ page }) => {
   }
 });
 
-test("scrolling comes to rest on a stop", async ({ page }) => {
+test("near a stop, the walk waits, then eases onto it", async ({ page }) => {
   await startWalk(page);
-  await page.evaluate(() => scrollBy({ top: innerHeight * 2.3, behavior: "smooth" }));
-  await expect
-    .poll(() =>
-      page.evaluate((count) => {
-        const walk = document.querySelector<HTMLElement>("[data-walk]")!;
-        const progress = (scrollY - walk.offsetTop) / (walk.offsetHeight / count);
-        return progress > 1 && Math.abs(progress - Math.round(progress)) < 0.01;
-      }, stops.length),
-    )
-    .toBe(true);
+  await scrollToProgress(page, 1.86);
+  await page.waitForTimeout(150);
+  expect(await scrolledTo(page)).toBeCloseTo(1.86, 1);
+  await expect.poll(() => scrolledTo(page)).toBeCloseTo(2, 2);
+  // Let the last frame of the first pull finish before scrolling off again.
+  await page.waitForTimeout(300);
+  await scrollToProgress(page, 2.13);
+  await expect.poll(() => scrolledTo(page)).toBeCloseTo(2, 2);
+});
+
+test("away from a stop, the walk stays where it was left", async ({ page }) => {
+  await startWalk(page);
+  for (const spot of [1.3, 1.5, 1.72]) {
+    await scrollToProgress(page, spot);
+    await page.waitForTimeout(1600);
+    expect(await scrolledTo(page)).toBeCloseTo(spot, 1);
+  }
+});
+
+test("from between two stops, the arrows lead to the stop on either side", async ({ page }) => {
+  await startWalk(page);
+  await scrollToProgress(page, 2.6);
+  await page.getByRole("button", { name: "Previous stop" }).click();
+  await atStop(page, "eoraptor");
+  await expect.poll(() => scrolledTo(page)).toBeCloseTo(2, 2);
+  await scrollToProgress(page, 2.4);
+  await page.getByRole("button", { name: "Next stop" }).click();
+  await expect.poll(() => scrolledTo(page)).toBeCloseTo(3, 2);
+  await scrollToProgress(page, 0.4);
+  await expect(page.getByRole("button", { name: "Previous stop" })).toBeEnabled();
+});
+
+test("pressing Next twice quickly goes two stops on", async ({ page }) => {
+  await startWalk(page);
+  const next = page.getByRole("button", { name: "Next stop" });
+  await next.click();
+  await next.click();
+  await atStop(page, "eoraptor");
+  await expect.poll(() => scrolledTo(page)).toBeCloseTo(2, 2);
+});
+
+test("the footer can be reached and stays put", async ({ page }) => {
+  await startWalk(page, "#impact");
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("contentinfo")).toBeInViewport({ ratio: 0.95 });
 });
 
 test("the distance reaches exactly one mile at the impact", async ({ page }) => {

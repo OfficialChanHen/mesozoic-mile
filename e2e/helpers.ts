@@ -16,11 +16,10 @@ export async function startWalk(page: Page, hash = "") {
 
 export const atStop = (page: Page, id: string) => expect(stage(page)).toHaveAttribute("data-stop", id);
 
-/** Puts the page at a point on the walk, measured in stops. Snapping is off so halfway points hold still. */
+/** Puts the page at a point on the walk, measured in stops. */
 export async function scrollToProgress(page: Page, progress: number) {
   await page.evaluate(
     ([p, count]) => {
-      document.documentElement.style.scrollSnapType = "none";
       const walk = document.querySelector<HTMLElement>("[data-walk]")!;
       scrollTo({ top: walk.offsetTop + (walk.offsetHeight / count) * p, behavior: "instant" });
     },
@@ -28,6 +27,16 @@ export async function scrollToProgress(page: Page, progress: number) {
   );
 }
 
-/** Where a stop's caption sits, in screen widths from the middle. */
+/** Where the page is scrolled to, measured in stops. */
+export const scrolledTo = (page: Page) =>
+  page.evaluate((count) => {
+    const walk = document.querySelector<HTMLElement>("[data-walk]")!;
+    return (scrollY - walk.offsetTop) / (walk.offsetHeight / count);
+  }, stops.length);
+
+/** How far a stop's title has swiped from its place, in caption widths. Over 1 is out of sight. */
 export const captionOffset = (page: Page, title: string) =>
-  page.getByRole("heading", { name: title }).evaluate((el) => Math.round((el.closest("li")!.getBoundingClientRect().left / innerWidth) * 100) / 100);
+  page.getByRole("heading", { name: title }).evaluate((el) => {
+    const shift = new DOMMatrix(getComputedStyle(el.closest(".caption-title")!).transform).m41;
+    return Math.round((shift / el.closest(".captions")!.clientWidth) * 100) / 100;
+  });
