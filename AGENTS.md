@@ -1,0 +1,34 @@
+# Mesozoic Mile: guide for agents
+
+A static, scroll-driven timeline of the dinosaurs with a 3D landscape, plus a page for each animal. Read `PLAN.md` first: it records every decision and why.
+
+## Two rules that come first
+1. **Test first.** Start every feature, fix or behavior change with a failing test and see it fail for the right reason. How the 3D looks is checked by eye with `npm run look`.
+2. **Mobile first.** Design, build and test at 390 by 664px first, then check 320, 768 and 1280px, and a phone on its side.
+
+## Commands
+- `npm test`: unit tests (Vitest), in `src` beside the code
+- `npm run test:e2e`: browser tests (Playwright), in `e2e`. Builds and starts the site on port 3124
+- `npm run check`: everything. Run it before every commit
+- `npm run plates`: re-renders the pictures in `public` from the 3D models. Run it after changing anything in `src/scene`
+- `npm run look -- phone dark`: with the site running on port 3124, saves a picture of every stop and page to `test-results/look`. Sizes: small, phone, tablet, desktop, sideways
+
+## Where things are
+- `src/data`: stops, dossiers, period dates. All content lives here
+- `src/lib`: pure logic for dates, distance and wording
+- `src/scene`: the 3D world. `species.ts` holds each animal's measurements, `creature.ts` builds them, `biomes.ts` sets the land and sky at each stop, `cast.ts` says who stands where, `world.ts` draws it
+- `src/components/Walk.tsx`: ties scrolling to the ruler, captions and scene
+
+## Adding an animal
+1. Add its dossier with real sources. If scientists disagree, say so.
+2. Add its measurements to `species.ts`, in tenths of its length, facing +x and standing on y = 0.
+3. Run `npm run plates` and look at the result beside a published skeleton.
+
+## Limits that must hold
+- Never listen to wheel or touch events. Scrolling belongs to the visitor.
+- Text never depends on the 3D. Only `world.ts` and the files it imports may import three.js, and the page loads it late.
+- Period colors mean periods and nothing else.
+- No copied text, pictures or models, and nothing from games or films.
+- Birds are dinosaurs, so never write that all dinosaurs died out. Euparkeria is neither a dinosaur nor a proven ancestor.
+- Animals shown together must have lived in the same place at the same time.
+- No backend, storage, trackers or cookies. If that changes, update the privacy page in the same commit.
