@@ -50,16 +50,16 @@ function render(geometry: THREE.BufferGeometry, view: "plate" | "side") {
   return renderer.domElement.toDataURL("image/webp", 0.86);
 }
 
-const shots: Record<string, () => string> = { "side/person": () => render(buildPerson(), "side") };
+const shots: Record<string, () => string | Promise<string>> = { "side/person": () => render(buildPerson(), "side") };
 for (const [slug, spec] of Object.entries(species)) {
   shots[`plates/${slug}`] = () => render(buildCreature(spec), "plate");
   shots[`side/${slug}`] = () => render(buildCreature(spec), "side");
 }
 
 /** The walk as a visitor sees it: the landscape over its sky. */
-function view(progress: number, width: number, height: number) {
+async function view(progress: number, width: number, height: number) {
   const canvas = document.createElement("canvas");
-  const world = createWorld(canvas);
+  const world = await createWorld(canvas);
   world.resize(width, height);
   world.draw(progress, 2);
   const [top, horizon] = biomeAt(progress).sky;
@@ -75,12 +75,12 @@ function view(progress: number, width: number, height: number) {
   return picture;
 }
 stops.forEach((stop, i) => {
-  shots[`stills/${stop.id}`] = () => view(i, 1200, 675).toDataURL("image/webp", 0.8);
+  shots[`stills/${stop.id}`] = async () => (await view(i, 1200, 675)).toDataURL("image/webp", 0.8);
 });
 
 /** The picture shown when the site is shared. */
-shots["share.png"] = () => {
-  const picture = view(11, 1200, 630);
+shots["share.png"] = async () => {
+  const picture = await view(11, 1200, 630);
   const context = picture.getContext("2d")!;
   context.fillStyle = "#4b301f";
   context.fillRect(0, 0, 1200, 132);

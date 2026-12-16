@@ -111,7 +111,9 @@ export function Walk() {
       try {
         const { createWorld } = await import("@/scene/world");
         if (gone) return;
-        world = createWorld(view);
+        const built = await createWorld(view);
+        if (gone) return built.dispose();
+        world = built;
         view.addEventListener("webglcontextlost", lost);
         resized.observe(view);
         seen.observe(view);

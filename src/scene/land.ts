@@ -1,10 +1,20 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from "three";
-import { biomeAt } from "./biomes";
+import { biomeAt, type Biome } from "./biomes";
 import { noise } from "./mesh";
 
 /** Distance between stops, in scene units. */
 export const SPACING = 44;
 const MARGIN = 120;
+
+const blended = new Map<number, Biome>();
+
+/** Blending is slow and neighbors barely differ, so each quarter unit is blended once. */
+function biomeNear(x: number) {
+  const key = Math.round(x * 4);
+  const biome = blended.get(key) ?? biomeAt(key / 4 / SPACING);
+  blended.set(key, biome);
+  return biome;
+}
 
 const smooth = (low: number, high: number, x: number) => {
   const t = Math.min(Math.max((x - low) / (high - low), 0), 1);
@@ -22,7 +32,7 @@ function rolling(x: number, z: number) {
 }
 
 export function heightAt(x: number, z: number) {
-  const biome = biomeAt(x / SPACING);
+  const biome = biomeNear(x);
   const back = -z;
   const bumps = (rolling(x * 0.45, z * 0.45) - 0.5) * 0.35 * smooth(3, 12, Math.abs(z + 1));
   const hills = smooth(12, 60, back) * biome.hills * rolling(x * 0.055, z * 0.07) ** 1.4;
@@ -45,7 +55,7 @@ export function buildLand(stops: number) {
   const other = new Color();
   let facet = 0;
   for (let x = -MARGIN; x < end; x += step) {
-    const biome = biomeAt((x + step / 2) / SPACING);
+    const biome = biomeNear(x + step / 2);
     for (let r = 0; r < rows.length - 1; r++) {
       const corner = (cx: number, row: number) => {
         // Nudge the grid so it doesn't read as one.
@@ -77,7 +87,7 @@ export function buildWater(stops: number) {
   const color = new Color();
   let facet = 0;
   for (let x = -MARGIN; x < end; x += step) {
-    color.set(biomeAt((x + step / 2) / SPACING).sea);
+    color.set(biomeNear(x + step / 2).sea);
     for (let r = 0; r < depths.length - 1; r++) {
       const corner = (cx: number, row: number) => [cx, -0.42 + (noise(cx * 1.3 + row * 7.7) - 0.5) * 0.16, depths[row]];
       const [a, b, c, d] = [corner(x, r), corner(x + step, r), corner(x + step, r + 1), corner(x, r + 1)];

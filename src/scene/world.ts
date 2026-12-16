@@ -22,7 +22,10 @@ const ERUPTIONS = stops.findIndex((stop) => stop.id === "eruptions");
 /** Evens out sizes so a half-meter animal and a 22-meter one can share a walk. */
 const displayLength = (meters: number) => 3 * Math.sqrt(meters);
 
-export function createWorld(canvas: HTMLCanvasElement): World {
+/** Lets the browser answer taps and scrolling between steps of the build. */
+const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
+
+export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
   renderer.shadowMap.enabled = true;
   renderer.setClearColor(0x000000, 0);
@@ -47,14 +50,19 @@ export function createWorld(canvas: HTMLCanvasElement): World {
 
   const land = new THREE.Mesh(buildLand(stops.length), card);
   land.receiveShadow = true;
-  scene.add(land, new THREE.Mesh(buildWater(stops.length), card));
-
+  scene.add(land);
+  await breathe();
+  scene.add(new THREE.Mesh(buildWater(stops.length), card));
+  await breathe();
   addPlants(scene, card);
+  await breathe();
   const animals = addAnimals(scene, hide);
+  await breathe();
   addVolcanoes(scene, card, glow);
   const clouds = addClouds(scene);
   const asteroid = addAsteroid(scene, glow);
   const birds = addBirds(scene);
+  await renderer.compileAsync(scene, camera);
 
   let aspect = 1;
   const focus = new THREE.Vector3();
