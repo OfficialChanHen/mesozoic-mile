@@ -9,9 +9,10 @@ import { SeeOnWalk } from "@/components/WalkLinks";
 import { ancientSites } from "@/data/ancient";
 import { CHECKED, dossiers, findDossier } from "@/data/dossiers";
 import { MILE_END, PALEOGENE, periods } from "@/data/periods";
+import { site } from "@/data/site";
 import { stops } from "@/data/stops";
 import { aliveWith, relativesOf } from "@/lib/collection";
-import { describeLength, describeRange } from "@/lib/describe";
+import { describeLength, describeRange, shortRange } from "@/lib/describe";
 import { formatMa, periodAt } from "@/lib/walk";
 
 export const dynamicParams = false;
@@ -20,7 +21,14 @@ export const generateStaticParams = () => dossiers.map(({ slug }) => ({ slug }))
 export async function generateMetadata({ params }: PageProps<"/dinosaurs/[slug]">): Promise<Metadata> {
   const dossier = findDossier((await params).slug);
   if (!dossier) return {};
-  return { title: dossier.name, description: `${dossier.name} lived ${describeRange(dossier.from, dossier.to)}. ${dossier.fact}` };
+  const { name, slug } = dossier;
+  const description = `${name} lived ${describeRange(dossier.from, dossier.to)}. ${dossier.fact}`;
+  return {
+    title: name,
+    description,
+    // This replaces the whole site's entry, so it repeats the site's name.
+    openGraph: { siteName: site.name, type: "article", title: name, description, images: [{ url: `/share/${slug}.jpg`, width: 1200, height: 630, alt: `Model of ${name}, with its name and dates` }] },
+  };
 }
 
 /** Height of the person in the size picture. */
@@ -73,6 +81,11 @@ export default async function DossierPage({ params }: PageProps<"/dinosaurs/[slu
         <section>
           <h2>When it lived</h2>
           <div className="range" role="img" aria-label={`In the ${period.name}, ${describeRange(dossier.from, dossier.to)}`}>
+            <div className="range-when" style={{ "--from": along(dossier.from), "--to": along(dossier.to) } as CSSProperties}>
+              <strong className="range-dates">{shortRange(dossier.from, dossier.to)}</strong>
+              <span className="range-pointer" />
+              <span className="range-pointer" />
+            </div>
             <div className="range-bands">
               {timeline.map((p) => (
                 <span key={p.name} className={`band ${p.name.toLowerCase()}`} data-other={p !== period || undefined} style={{ "--span": p.from - p.to } as CSSProperties}>
@@ -80,7 +93,6 @@ export default async function DossierPage({ params }: PageProps<"/dinosaurs/[slu
                 </span>
               ))}
             </div>
-            <span className="range-mark" style={{ "--from": along(dossier.from), "--to": along(dossier.to) } as CSSProperties} />
             {periods.map((p) => p.from).concat(MILE_END).map((ma) => (
               <span key={ma} className="range-line" style={{ "--at": along(ma) } as CSSProperties}>
                 <span>{formatMa(ma)}</span>

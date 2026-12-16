@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { dossiers, findDossier } from "./dossiers";
 import { MILE_END, MILE_START, periods } from "./periods";
@@ -62,6 +63,7 @@ describe("dossiers", () => {
     expect(d.sources.length).toBeGreaterThan(0);
     for (const source of d.sources) expect(source.href).toMatch(/^https:\/\//);
     expect(everySpecies[slug], "a 3D model").toBeDefined();
+    expect(existsSync(`public/share/${slug}.jpg`), "a share image: npm run plates -- share/").toBe(true);
   });
 
   test("Euparkeria is never called a dinosaur", () => {

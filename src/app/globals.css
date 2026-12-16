@@ -273,14 +273,42 @@ body:has(.back-to-walk) .footer { padding-bottom: 5rem; }
 .dossier .map { margin-bottom: 0.25rem; }
 .dossier .map circle { r: 18px; stroke-width: 4px; }
 .aside { margin-top: 0.25rem; font-size: 0.9375rem; color: var(--soft); }
-/* Two labels with a switch between them. The one in use is bold and underlined. */
-.switch { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }
-.switch [data-side] { padding-block: 0.625rem; color: var(--soft); text-underline-offset: 0.3em; }
-.switch:not([aria-checked="true"]) [data-side="now"], .switch[aria-checked="true"] [data-side="then"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; }
-.switch-track { flex: none; width: 3.25rem; height: 1.75rem; padding: 0.25rem; border-radius: 1rem; background: var(--button); }
-.switch-track::before { content: ""; display: block; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--button-ink); transition: transform 200ms ease-out; }
-.switch[aria-checked="true"] .switch-track::before { transform: translateX(1.5rem); }
-.switch:active .switch-track::before { scale: 0.9; }
+/* A groove with a raised sign that slides to the side in use. */
+.segments { margin-top: 0.75rem; padding: 0; border: 0; min-width: 0; }
+.segments legend { padding: 0; margin-bottom: 0.375rem; font-size: 0.9375rem; font-weight: 600; }
+.segments-track {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  max-width: 26rem;
+  padding: 0.25rem;
+  border-radius: 10px;
+  background: light-dark(#cfdad5, #0a1110);
+  box-shadow: inset 0 1px 3px light-dark(rgb(20 32 30 / 0.28), rgb(0 0 0 / 0.8)), inset 0 0 0 1px light-dark(rgb(20 32 30 / 0.08), #2b3a37);
+}
+.segments label { position: relative; display: grid; place-items: center; min-height: 2.75rem; padding-inline: 0.5rem; border-radius: 7px; color: var(--ink); font-weight: 600; white-space: nowrap; cursor: pointer; transition: color 200ms ease-out; }
+.segments label:not(:has(:checked)):hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.segments label:has(:checked) { color: var(--button-ink); }
+.segments label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 4px; }
+.segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+/* The leading edge sets off first and the trailing edge catches up, so it stretches on the way. */
+.segments-thumb {
+  position: absolute;
+  z-index: -1;
+  inset: 0.25rem calc(60% - 0.05rem) 0.25rem 0.25rem;
+  border-radius: 7px;
+  background: linear-gradient(light-dark(#5c3d29, #f7ecd4), var(--button));
+  box-shadow: inset 0 0 0 2px var(--button), inset 0 0 0 3px light-dark(rgb(247 238 219 / 0.45), rgb(56 34 15 / 0.35)), 0 1px 2px rgb(0 0 0 / 0.35), 0 4px 10px rgb(0 0 0 / 0.22);
+  transition: right 190ms cubic-bezier(0.3, 0, 0.2, 1) 70ms, left 190ms cubic-bezier(0.3, 0, 0.2, 1), scale 120ms ease-out;
+}
+.segments-track:has(label:last-of-type :checked) .segments-thumb { left: calc(40% + 0.05rem); right: 0.25rem; transition-delay: 0ms, 70ms, 0ms; }
+.segments-track:active .segments-thumb { scale: 0.98 0.95; }
+@media (forced-colors: active) {
+  .segments-thumb { background: Highlight; }
+  .segments label { forced-color-adjust: none; color: CanvasText; }
+  .segments label:has(:checked) { color: HighlightText; }
+}
 /* Both notes keep their place, so the page doesn't jump. */
 .map-notes { display: grid; margin-bottom: 0.75rem; }
 .map-notes p { grid-area: 1 / 1; transition: opacity 200ms ease-out; }
@@ -294,10 +322,17 @@ body:has(.back-to-walk) .footer { padding-bottom: 5rem; }
 .dossier section h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
 
 .range { position: relative; padding-top: 2.25rem; }
+.range-when::after { content: ""; position: absolute; left: calc(var(--from) * 100%); right: calc((1 - var(--to)) * 100%); bottom: calc(0.875rem - 2px); height: 2px; background: var(--ink); }
 .range-bands { display: flex; height: 1.75rem; border-radius: 4px; overflow: clip; font-size: 0.875rem; font-weight: 600; line-height: 1.75rem; }
 .range-bands [data-other] { background: var(--rule); color: var(--ink); font-weight: 500; }
 .range-bands span { flex: var(--span) 0 0; min-width: 0; text-indent: 0.375rem; overflow: clip; }
-.range-mark { position: absolute; top: 1.25rem; left: calc(var(--from) * 100%); width: max(5px, calc((var(--to) - var(--from)) * 100%)); height: 3.25rem; border: 2.5px solid var(--ink); border-radius: 4px; transform: translateX(calc(var(--from) * -5px)); }
+.range-when { position: absolute; inset: 0 0 auto; height: 2.25rem; }
+/* Centered over the pointers, but never past either end of the timeline. */
+.range-dates { position: absolute; top: 0; left: clamp(3.25rem, (var(--from) + var(--to)) * 50%, 100% - 3.25rem); transform: translateX(-50%); line-height: 1.25rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Each half points down at its own date. On a single date the two make one arrowhead. */
+.range-pointer { position: absolute; bottom: 0; width: 0.5625rem; height: 0.875rem; background: var(--ink); }
+.range-pointer:nth-of-type(1) { right: calc((1 - var(--from)) * 100% - 0.5px); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.range-pointer:nth-of-type(2) { left: calc(var(--to) * 100% - 0.5px); clip-path: polygon(0 0, 100% 0, 0 100%); }
 /* Where one period gives way to the next. */
 .range-line { position: absolute; top: 2.25rem; left: calc(var(--at) * (100% - 2px)); width: 2px; height: 2.75rem; background: var(--ink); }
 .range-line span { position: absolute; top: 100%; left: 0; transform: translateX(calc(var(--at) * -100%)); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }

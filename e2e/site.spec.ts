@@ -154,16 +154,39 @@ test("the timeline has a dated line wherever one period gives way to the next", 
   }
 });
 
-test("a switch moves the map between today and the animal's own time", async ({ page }) => {
+test("two pointers mark when an animal lived, and say the dates", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const [slug, from, to, label] of [["velociraptor", 75, 71, "75 to 71"], ["euparkeria", 247, 247, "about 247"], ["tsidiiyazhi", 62.5, 62.2, "62.5 to 62.2"]] as const) {
+    await page.goto(`/dinosaurs/${slug}`);
+    const bands = (await page.locator(".range-bands").boundingBox())!;
+    const [first, last] = await page.locator(".range-pointer").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ left, right, bottom }) => ({ left, right, bottom })));
+    const end = slug === "tsidiiyazhi" ? 62 : 66;
+    const x = (ma: number) => bands.x + (bands.width * (251.9 - ma)) / (251.9 - end);
+    // The tips are the inner edges, and they touch the band.
+    expect(Math.abs(first.right - x(from))).toBeLessThan(1.5);
+    expect(Math.abs(last.left - x(to))).toBeLessThan(1.5);
+    expect(Math.abs(first.bottom - bands.y)).toBeLessThan(2);
+    const says = page.locator(".range-dates");
+    await expect(says).toHaveText(label);
+    const box = (await says.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(bands.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(bands.x + bands.width + 1);
+  }
+});
+
+test("a labeled control moves the map between today and the animal's own time", async ({ page }) => {
   await page.goto("/dinosaurs/kentrosaurus");
-  const then = page.getByRole("switch", { name: "150 million years ago" });
+  const control = page.getByRole("radiogroup", { name: "Show the continents" });
+  const now = control.getByRole("radio", { name: "Today" });
+  const then = control.getByRole("radio", { name: "150 million years ago" });
   const pin = page.getByTestId("map").locator("circle").first();
   const top = async () => Math.round((await pin.boundingBox())!.y - (await page.getByTestId("map").boundingBox())!.y);
   const today = await top();
-  await expect(then).not.toBeChecked();
+  await expect(now).toBeChecked();
   await expect(page.locator('[data-land="then"]')).toHaveCSS("opacity", "0");
 
-  await then.press("Space");
+  await now.focus();
+  await page.keyboard.press("ArrowRight");
   await expect(then).toBeChecked();
   await expect(page.locator('[data-land="then"]')).toHaveCSS("opacity", "1");
   await expect(page.locator('[data-land="now"]')).toHaveCSS("opacity", "0");
@@ -172,9 +195,31 @@ test("a switch moves the map between today and the animal's own time", async ({ 
 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  await page.getByText("Today", { exact: true }).click();
-  await expect(then).not.toBeChecked();
+  await now.click();
+  await expect(now).toBeChecked();
   await expect.poll(top).toBe(today);
-  await page.getByText("Today", { exact: true }).click();
-  await expect(then).not.toBeChecked();
+});
+
+test("both sides of the map control are finger-sized and their words fit", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/dinosaurs/kentrosaurus");
+  const sides = page.locator(".segments label");
+  await expect(sides).toHaveCount(2);
+  for (const side of await sides.all()) {
+    expect((await side.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await side.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await side.evaluate((el) => el.querySelector("span")!.getClientRects().length)).toBe(1);
+  }
+});
+
+test("sharing a dossier shows that animal", async ({ page, request }) => {
+  await page.goto("/dinosaurs/velociraptor");
+  const meta = (name: string) => page.locator(`meta[property="og:${name}"]`).getAttribute("content");
+  expect(await meta("image")).toContain("/share/velociraptor.jpg");
+  expect(await meta("image:alt")).toContain("Velociraptor");
+  expect(await meta("title")).toContain("Velociraptor");
+  expect(await meta("site_name")).toBe("Mesozoic Mile");
+  const image = await request.get("/share/velociraptor.jpg");
+  expect(image.headers()["content-type"]).toBe("image/jpeg");
+  expect((await image.body()).length).toBeLessThan(300_000);
 });

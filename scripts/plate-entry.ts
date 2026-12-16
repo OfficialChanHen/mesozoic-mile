@@ -2,6 +2,10 @@ import * as THREE from "three";
 import { buildCreature } from "../src/scene/creature";
 import { buildPerson } from "../src/scene/person";
 import { everySpecies } from "../src/scene/gallery";
+import { dossiers } from "../src/data/dossiers";
+import { periods, PALEOGENE } from "../src/data/periods";
+import { describeRange } from "../src/lib/describe";
+import { periodAt } from "../src/lib/walk";
 import { stops } from "../src/data/stops";
 import { biomeAt } from "../src/scene/biomes";
 import { createWorld } from "../src/scene/world";
@@ -97,4 +101,64 @@ shots["share.png"] = async () => {
   context.fillText("Walk the age of dinosaurs", 1152, 72);
   return picture.toDataURL("image/png");
 };
+
+const picture = async (url: string) => {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return image;
+};
+/** The part of a picture that isn't empty: left, top, width and height. */
+function bounds(image: HTMLImageElement) {
+  const { width, height } = image;
+  const context = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d")!;
+  context.drawImage(image, 0, 0);
+  const { data } = context.getImageData(0, 0, width, height);
+  let [left, top, right, bottom] = [width, height, 0, 0];
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] < 12) continue;
+    const [x, y] = [((i - 3) / 4) % width, Math.floor((i - 3) / 4 / width)];
+    [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x + 1), Math.max(bottom, y + 1)];
+  }
+  return [left, top, right - left, bottom - top] as const;
+}
+/** Each period's color, and the pale wash its animals stand on. The same as in globals.css. */
+const colors = { Triassic: ["#812b92", "#d9c9dd"], Jurassic: ["#34b2c9", "#bfdfe5"], Cretaceous: ["#7fc64e", "#cfe3c0"], Paleogene: ["#fd9a52", "#f6d9c0"] };
+
+/** The picture shown when a dossier is shared: the animal over a trail sign with its name. */
+for (const dossier of dossiers)
+  shots[`share/${dossier.slug}.jpg`] = async () => {
+    const model = await picture(render(buildCreature(everySpecies[dossier.slug]), "plate"));
+    const period = periodAt(dossier.from);
+    const [, wash] = colors[period.name];
+    const canvas = Object.assign(document.createElement("canvas"), { width: 1200, height: 630 });
+    const context = canvas.getContext("2d")!;
+    const fill = (style: string, x: number, y: number, width: number, height: number) => {
+      context.fillStyle = style;
+      context.fillRect(x, y, width, height);
+    };
+    fill(wash, 0, 0, 1200, 630);
+    const sign = 448;
+    const [left, top, wide, high] = bounds(model);
+    const scale = Math.min(1060 / wide, (sign - 70) / high);
+    context.drawImage(model, left, top, wide, high, (1200 - wide * scale) / 2, (sign - 22 - high * scale) / 2, wide * scale, high * scale);
+    fill("#4b301f", 0, sign, 1200, 630 - sign);
+    // The mile, with the animal's own period at full height.
+    const [from, to] = [periods[0].from, PALEOGENE.to];
+    for (const p of [...periods, PALEOGENE]) {
+      const [x, end] = [p.from, p.to].map((ma) => Math.round(((from - ma) / (from - to)) * 1200));
+      const band = p === period ? 22 : 8;
+      fill(colors[p.name][0], x, sign - band, end - x, band);
+    }
+    context.fillStyle = "#f7eedb";
+    context.textBaseline = "alphabetic";
+    context.font = "800 84px Sign";
+    context.fillText(dossier.name, 52, 538);
+    context.font = "500 34px Sign";
+    context.fillText(`${period.name}, ${describeRange(dossier.from, dossier.to)}`, 54, 594);
+    context.textAlign = "right";
+    context.font = "700 30px Sign";
+    context.fillText("Mesozoic Mile", 1148, 594);
+    return canvas.toDataURL("image/jpeg", 0.86);
+  };
 Object.assign(window, { shots });
