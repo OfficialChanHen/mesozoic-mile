@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { herds } from "./cast";
 import { buildCreature } from "./creature";
 import { everySpecies } from "./gallery";
 
@@ -53,4 +54,16 @@ describe.each(Object.entries(everySpecies))("%s", (_, spec) => {
 test("the same measurements always give the same animal", () => {
   const [a, b] = [0, 1].map(() => buildCreature(everySpecies.triceratops).getAttribute("position").array);
   expect(a).toEqual(b);
+});
+
+test("a distant herd is drawn from a much lighter model of the same size", () => {
+  for (const slug of new Set(Object.values(herds).flat().map((actor) => actor.slug))) {
+    const [near, far] = [false, true].map((distant) => buildCreature(everySpecies[slug], distant));
+    expect(far.getAttribute("position").count, slug).toBeLessThan(near.getAttribute("position").count * 0.45);
+    const [a, b] = [near, far].map((model) => {
+      model.computeBoundingBox();
+      return model.boundingBox!.max.x - model.boundingBox!.min.x;
+    });
+    expect(Math.abs(a - b), slug).toBeLessThan(0.3);
+  }
 });

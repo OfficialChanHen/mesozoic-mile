@@ -1,3 +1,5 @@
+import { impactAt } from "./impact";
+
 export type Plant = "fern" | "cycad" | "treeFern" | "horsetail" | "conifer" | "araucaria" | "broadleaf" | "flowers" | "dead" | "rock";
 
 export type Biome = {
@@ -104,10 +106,13 @@ export function biomeAt(progress: number): Biome {
   const [a, b] = [places[from], places[to]];
   const mix = (x: number, y: number) => x + (y - x) * t;
   const hex = (x: string, y: string) => mixHex(x, y, t);
+  const { glow, dark } = impactAt(progress);
+  /** The fireball lights the sky, then the dust puts it out. */
+  const burn = (color: string, lit: string, out: string) => mixHex(mixHex(color, lit, glow * 0.85), out, dark);
   return {
-    sky: [hex(a.sky[0], b.sky[0]), hex(a.sky[1], b.sky[1])],
-    sun: hex(a.sun, b.sun),
-    light: [mix(a.light[0], b.light[0]), mix(a.light[1], b.light[1])],
+    sky: [burn(hex(a.sky[0], b.sky[0]), "#8a2f1c", "#0b090d"), burn(hex(a.sky[1], b.sky[1]), "#ffc266", "#3d2820")],
+    sun: burn(hex(a.sun, b.sun), "#ffb45c", "#c98a62"),
+    light: [mix(a.light[0], b.light[0]) * (1 - dark * 0.8) + glow * 2, mix(a.light[1], b.light[1]) * (1 - dark * 0.65)],
     ground: [hex(a.ground[0], b.ground[0]), hex(a.ground[1], b.ground[1])],
     hills: mix(a.hills, b.hills),
     mountains: mix(a.mountains, b.mountains),

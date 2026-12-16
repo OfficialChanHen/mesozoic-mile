@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from "three";
+import { smooth } from "@/lib/smooth";
 import { biomeAt, type Biome } from "./biomes";
 import { noise } from "./mesh";
 
@@ -15,11 +16,6 @@ function biomeNear(x: number) {
   blended.set(key, biome);
   return biome;
 }
-
-const smooth = (low: number, high: number, x: number) => {
-  const t = Math.min(Math.max((x - low) / (high - low), 0), 1);
-  return t * t * (3 - 2 * t);
-};
 
 /** Smooth 2D noise from 0 to 1. */
 function rolling(x: number, z: number) {

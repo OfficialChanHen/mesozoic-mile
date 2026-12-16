@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { stops } from "@/data/stops";
-import { casts, onStage, placeAt, type Actor } from "./cast";
+import { casts, herds, onStage, placeAt, type Actor } from "./cast";
+import { CURTAIN } from "./impact";
 import { heightAt, SPACING } from "./land";
 
-const all = stops.flatMap((stop, i) => (casts[stop.id] ?? []).map((actor) => ({ stop, i, actor })));
+const all = stops.flatMap((stop, i) => [...(casts[stop.id] ?? []), ...(herds[stop.id] ?? [])].map((actor) => ({ stop, i, actor })));
 const times = Array.from({ length: 60 }, (_, i) => i * 1.7);
 const bodyLength = (actor: Actor) => placeAt(actor, 0).scale * 10;
 
@@ -21,7 +22,27 @@ describe("who stands where", () => {
   });
 });
 
+describe("the last day", () => {
+  const [impact, birds] = ["impact", "birds"].map((id) => stops.findIndex((stop) => stop.id === id));
+
+  test("those who died are gone once the dust closes, and the birds wait behind it", () => {
+    expect(onStage(impact, CURTAIN - 0.05)).toBe(true);
+    expect(onStage(birds, CURTAIN - 0.05)).toBe(false);
+    expect(onStage(impact, CURTAIN + 0.05)).toBe(false);
+    expect(onStage(birds, CURTAIN + 0.05)).toBe(true);
+  });
+});
+
 describe("a living place", () => {
+  test("herds cross the land behind, each of one kind that its stop names", () => {
+    expect(Object.keys(herds).length).toBeGreaterThanOrEqual(3);
+    for (const [id, herd] of Object.entries(herds)) {
+      expect(herd.length, id).toBeGreaterThanOrEqual(5);
+      expect(new Set(herd.map(({ slug }) => slug)).size, id).toBe(1);
+      expect(stops.find((stop) => stop.id === id)!.animals).toContain(herd[0].slug);
+    }
+  });
+
   test("adults and young appear, and the young are smaller", () => {
     const young = all.filter(({ actor }) => (actor.grown ?? 1) < 0.7);
     expect(new Set(young.map(({ stop }) => stop.id)).size).toBeGreaterThanOrEqual(6);
@@ -59,7 +80,7 @@ describe("a living place", () => {
 
   test("nobody walks through anybody else", () => {
     for (const stop of stops) {
-      const cast = casts[stop.id] ?? [];
+      const cast = [...(casts[stop.id] ?? []), ...(herds[stop.id] ?? [])];
       for (const time of times)
         cast.forEach((a, k) =>
           cast.slice(k + 1).forEach((b) => {

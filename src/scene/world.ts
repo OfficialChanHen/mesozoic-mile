@@ -1,8 +1,11 @@
 import * as THREE from "three";
 import { stops } from "@/data/stops";
 import { between, biomeAt, biomes, type Plant } from "./biomes";
-import { casts, nests, onStage, placeAt } from "./cast";
+import { smooth } from "@/lib/smooth";
+import { airAt, flakeAt } from "./air";
+import { casts, herds, nests, onStage, placeAt, type Actor } from "./cast";
 import { buildCreature } from "./creature";
+import { CURTAIN, impactAt, LAST_DAY } from "./impact";
 import { buildLand, buildWater, heightAt, SPACING } from "./land";
 import { Facets, noise } from "./mesh";
 import { buildPlant } from "./plants";
@@ -18,7 +21,7 @@ export type World = {
 
 const FOV = 30;
 const indexOf = (id: string) => stops.findIndex((stop) => stop.id === id);
-const [ERUPTIONS, IMPACT, BIRDS] = ["eruptions", "impact", "birds"].map(indexOf);
+const [ERUPTIONS, BIRDS] = ["eruptions", "birds"].map(indexOf);
 
 /** Lets the browser answer taps and scrolling between steps of the build. */
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
@@ -34,6 +37,8 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 320);
 
   const card = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  /** The land and its plants, which the impact burns. */
+  const living = card.clone();
   const glow = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false });
 
   const fill = new THREE.HemisphereLight("#ffffff", "#a08a68", 1.5);
@@ -44,13 +49,13 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
   sun.shadow.normalBias = 0.04;
   scene.add(fill, sun, sun.target);
 
-  const land = new THREE.Mesh(buildLand(stops.length), card);
+  const land = new THREE.Mesh(buildLand(stops.length), living);
   land.receiveShadow = true;
   scene.add(land);
   await breathe();
-  scene.add(new THREE.Mesh(buildWater(stops.length), card));
+  const water = addWater(scene);
   await breathe();
-  addPlants(scene, card);
+  addPlants(scene, living);
   await breathe();
   const animals = addAnimals(scene);
   addNests(scene, card);
@@ -58,7 +63,8 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
   await breathe();
   addVolcanoes(scene, card, glow);
   const clouds = addClouds(scene);
-  const asteroid = addAsteroid(scene, glow);
+  const impact = addImpact(scene, glow);
+  const air = addAir(scene);
   const birds = addBirds(scene);
   await renderer.compileAsync(scene, camera);
 
@@ -86,14 +92,18 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
       camera.lookAt(focus);
 
       fog.color.set(biome.sky[1]);
-      fog.near = distance + 12;
-      fog.far = distance + biome.haze;
+      const { glow: blaze, dust, scorch } = impactAt(progress);
+      // The dust closes in until even the nearest animal is lost in it.
+      fog.near = THREE.MathUtils.lerp(distance + 12, distance * 0.3, dust);
+      fog.far = THREE.MathUtils.lerp(distance + biome.haze, distance * 0.85, dust);
+      living.color.copy(white).lerp(burnt, scorch);
       sun.color.set(biome.sun);
       sun.intensity = biome.light[0];
       fill.intensity = biome.light[1];
       fill.color.set(biome.sky[0]).lerp(white, 0.6);
       fill.groundColor.set(biome.ground[0]);
-      sun.position.set(x - 14, 26, 18);
+      // While it burns, the fireball is the brightest light and throws shadows this way.
+      sun.position.set(x - 14, 26, 18).lerp(blast.set(x + 18, 14, -30), blaze);
       sun.target.position.set(x, 0, 0);
       const reach = Math.min(distance * 0.75, 26);
       const shadow = sun.shadow.camera;
@@ -105,7 +115,9 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
       animals.draw(progress, seconds);
       fish(seconds);
       clouds(x, seconds, biome.sky[1]);
-      asteroid(progress);
+      impact(progress);
+      water.flow(seconds);
+      air(progress, seconds, x, look, distance, aspect);
       birds(progress, seconds);
       renderer.render(scene, camera);
     },
@@ -120,7 +132,7 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) object.geometry.dispose();
       });
-      for (const material of [card, glow]) material.dispose();
+      for (const material of [card, living, glow, water]) material.dispose();
       animals.dispose();
       renderer.dispose();
     },
@@ -128,10 +140,12 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
 }
 
 const white = new THREE.Color("#ffffff");
+const burnt = new THREE.Color("#5b4a42");
+const blast = new THREE.Vector3();
 
 function addAnimals(scene: THREE.Scene) {
   const models = new Map<string, THREE.BufferGeometry>();
-  const herds = stops.map((stop, i) => {
+  const all = stops.map((stop, i) => {
     const group = new THREE.Group();
     scene.add(group);
     const members = (casts[stop.id] ?? []).map((actor, n) => {
@@ -146,11 +160,13 @@ function addAnimals(scene: THREE.Scene) {
       group.add(mesh);
       return { actor, mesh, rig };
     });
-    return { group, members };
+    const far = herds[stop.id];
+    const herd = far && addHerd(group, buildCreature(species[far[0].slug], true), far, i);
+    return { group, members, herd };
   });
   return {
     draw(progress: number, seconds: number) {
-      herds.forEach(({ group, members }, i) => {
+      all.forEach(({ group, members, herd }, i) => {
         group.visible = onStage(i, progress);
         if (!group.visible) return;
         for (const { actor, mesh, rig } of members) {
@@ -160,11 +176,40 @@ function addAnimals(scene: THREE.Scene) {
           mesh.rotation.y = place.turn;
           mesh.scale.setScalar(place.scale);
         }
+        herd?.draw(seconds);
       });
     },
     dispose() {
-      for (const { members } of herds) for (const { rig } of members) rig.dispose();
+      for (const { members, herd } of all) {
+        for (const { rig } of members) rig.dispose();
+        herd?.dispose();
+      }
     },
+  };
+}
+
+/** Many of one animal in a single draw call. Too far back to need shadows. */
+function addHerd(group: THREE.Group, model: THREE.BufferGeometry, actors: Actor[], stop: number) {
+  const rig = createRig(model, actors[0], stop * 17 + 11);
+  const mesh = new THREE.InstancedMesh(model, rig.material, actors.length);
+  mesh.frustumCulled = false;
+  group.add(mesh);
+  const pose = new THREE.Object3D();
+  return {
+    draw(seconds: number) {
+      const sink = rig.move(seconds, placeAt(actors[0], seconds).cadence);
+      actors.forEach((actor, n) => {
+        const place = placeAt(actor, seconds);
+        const x = stop * SPACING + place.x;
+        pose.position.set(x, Math.max(heightAt(x, place.z), -0.75) - sink, place.z);
+        pose.rotation.y = place.turn;
+        pose.scale.setScalar(place.scale);
+        pose.updateMatrix();
+        mesh.setMatrixAt(n, pose.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+    dispose: rig.dispose,
   };
 }
 
@@ -229,7 +274,7 @@ function addPlants(scene: THREE.Scene, material: THREE.Material) {
     const place = biomes[stop.id];
     const [width] = place.frame;
     // Everywhere an animal stands or walks, so no tree grows in its way.
-    const trodden = (casts[stop.id] ?? []).flatMap((actor) => (actor.loop ? Array.from({ length: 40 }, (_, n) => placeAt(actor, (n / 40) * 60)) : [{ x: actor.at[0], z: actor.at[1] }]));
+    const trodden = [...(casts[stop.id] ?? []), ...(herds[stop.id] ?? [])].flatMap((actor) => (actor.loop ? Array.from({ length: 40 }, (_, n) => placeAt(actor, (n / 40) * 60)) : [{ x: actor.at[0], z: actor.at[1] }]));
     for (const [kind, count] of Object.entries(place.plants) as [Plant, number][]) {
       const spots: THREE.Matrix4[] = [];
       const low = LOW.includes(kind);
@@ -330,21 +375,121 @@ function addClouds(scene: THREE.Scene) {
   };
 }
 
-function addAsteroid(scene: THREE.Scene, glow: THREE.Material) {
-  const mesh = new Facets();
+/** The asteroid, the fireball it makes and the burning rock thrown out of it. */
+function addImpact(scene: THREE.Scene, glow: THREE.Material) {
   const [core, flame, tail] = ["#fff2c4", "#ffb04a", "#e8532a"].map((hex) => new THREE.Color(hex));
-  mesh.tube([0.2, 0.9, 1, 0.3].map((share, i) => ({ at: [(i / 3 - 0.5) * 3, 0, 0], ry: share * 1.7, rz: share * 1.7 })), 8, () => core);
-  mesh.tube([{ at: [-0.4, 0, 0], ry: 2.2, rz: 2.2 }, { at: [-7, 0, 0], ry: 1.4, rz: 1.4 }, { at: [-17, 0, 0], ry: 0.05, rz: 0.05 }], 8, (t) => (t < 0.5 ? flame : tail));
-  const asteroid = new THREE.Mesh(mesh.build(), glow);
-  asteroid.rotation.z = -0.62;
-  scene.add(asteroid);
+  const stone = new Facets();
+  stone.tube([0.2, 0.9, 1, 0.3].map((share, i) => ({ at: [(i / 3 - 0.5) * 3, 0, 0], ry: share * 1.7, rz: share * 1.7 })), 8, () => core);
+  stone.tube([{ at: [-0.4, 0, 0], ry: 2.2, rz: 2.2 }, { at: [-7, 0, 0], ry: 1.4, rz: 1.4 }, { at: [-17, 0, 0], ry: 0.05, rz: 0.05 }], 8, (t) => (t < 0.5 ? flame : tail));
+  const asteroid = new THREE.Mesh(stone.build(), glow);
+  asteroid.rotation.z = -0.68;
+
+  const [highX, highY] = [LAST_DAY * SPACING - 46, 62];
+  const [x, y, z] = [LAST_DAY * SPACING + 24, 5, -96];
+  // Shells of fire, the hottest inside.
+  const shells = ([["#e8532a", 1, 0.5], ["#ffa03f", 0.74, 0.75], ["#fff0b8", 0.46, 1]] as const).map(([hex, size, strength], i) => {
+    const mesh = new Facets();
+    const paint = new THREE.Color(hex);
+    const dome = Array.from({ length: 7 }, (_, k) => (k / 6) * 1.53);
+    mesh.tube(dome.map((angle) => ({ at: [0, Math.sin(angle), 0], ry: Math.cos(angle), rz: Math.cos(angle) })), 16, () => paint, 0.07);
+    const material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, depthWrite: false });
+    const shell = new THREE.Mesh(mesh.build(), material);
+    shell.position.set(x, y - 4, z + i);
+    return { shell, size, strength, material };
+  });
+
+  const streak = new Facets();
+  streak.cone([0, 0, 0], [-1, 0, 0], 0.07, 4, flame, 0.15);
+  const sparks = new THREE.InstancedMesh(streak.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true }), 44);
+  sparks.frustumCulled = false;
+  scene.add(asteroid, ...shells.map(({ shell }) => shell), sparks);
+  const matrix = new THREE.Matrix4();
+  const turn = new THREE.Quaternion();
+  const ahead = new THREE.Vector3();
+  const right = new THREE.Vector3(1, 0, 0);
+
   return (progress: number) => {
-    // Falls towards the horizon over the last stretch of the walk.
-    // Walking on past the last day, it drops out of sight behind the hills.
-    const t = Math.max((progress - (IMPACT - 0.65)) / 0.65, 0);
-    asteroid.visible = t > 0 && t < 1.8;
-    asteroid.position.set(IMPACT * SPACING - 46 + t * 54, 62 - t * 38.5, -96);
+    const { fall, blast, dark } = impactAt(progress);
+    asteroid.visible = fall > 0 && fall < 1;
+    asteroid.position.set(highX + (x - highX) * fall, highY + (y - highY) * fall, z);
+
+    const burning = blast > 0 && blast < 1;
+    // Bursts out, then slows.
+    const spread = 1 - (1 - blast) ** 3;
+    for (const { shell, size, strength, material } of shells) {
+      shell.visible = burning;
+      shell.scale.setScalar(Math.max(spread * 34 * size, 0.01));
+      material.opacity = strength * (1 - dark);
+    }
+    sparks.visible = burning;
+    if (!burning) return;
+    (sparks.material as THREE.Material).opacity = 1 - dark * 0.8;
+    for (let i = 0; i < sparks.count; i++) {
+      const aim = Math.PI * (0.08 + noise(i + 5) * 0.84);
+      const speed = 60 + noise(i + 71) * 70;
+      const [vx, vy, vz] = [Math.cos(aim) * speed, Math.sin(aim) * speed, 10 + noise(i + 23) * 80];
+      ahead.set(vx, vy - 130 * blast, vz).normalize();
+      turn.setFromUnitVectors(right, ahead);
+      matrix.compose(new THREE.Vector3(x + vx * blast, y + vy * blast - 65 * blast * blast, z + vz * blast), turn, new THREE.Vector3(6 + speed * 0.07, 4, 4));
+      sparks.setMatrixAt(i, matrix);
+    }
+    sparks.instanceMatrix.needsUpdate = true;
   };
+}
+
+/** Leaves, ash or sand in a box around the camera. */
+function addAir(scene: THREE.Scene) {
+  const mesh = new Facets();
+  mesh.quad([-1, 0, 0], [0, 0.18, 0.5], [1, 0, 0], [0, 0.18, -0.5], white.clone());
+  // Without haze, so embers and ash still show when the dust has hidden everything else.
+  const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false });
+  const flakes = new THREE.InstancedMesh(mesh.build(), material, 150);
+  flakes.frustumCulled = false;
+  scene.add(flakes);
+  const [leaf, ash, sand, ember] = ["#c99a3c", "#a79d98", "#f0cf98", "#ff9a3d"].map((hex) => new THREE.Color(hex));
+  const paints = { leaf, ash, sand };
+  const sizes = { leaf: [1, 1], ash: [0.6, 0.9], sand: [0.9, 0.3] };
+  const matrix = new THREE.Matrix4();
+  const spin = new THREE.Euler();
+  const turn = new THREE.Quaternion();
+  const [at, size] = [new THREE.Vector3(), new THREE.Vector3()];
+  return (progress: number, seconds: number, x: number, look: number, distance: number, aspect: number) => {
+    const { kind, amount } = airAt(progress);
+    flakes.count = Math.round(amount * 150);
+    flakes.visible = flakes.count > 0;
+    if (!flakes.visible) return;
+    // What falls first after the impact is still burning.
+    material.color.copy(paints[kind]).lerp(ember, impactAt(progress).ash && 1 - smooth(LAST_DAY + 0.42, CURTAIN + 0.1, progress));
+    const high = distance * 0.75;
+    const wide = high * Math.max(aspect, 0.8) * 1.2;
+    for (let i = 0; i < flakes.count; i++) {
+      const flake = flakeAt(kind, i, seconds);
+      // Fixed to the land, so they pass by as the visitor walks.
+      const across = flake.x - x / wide;
+      at.set(x + (across - Math.floor(across) - 0.5) * wide, look + (flake.y - 0.5) * high, (flake.z - 0.35) * distance * 0.7);
+      turn.setFromEuler(spin.set(flake.turn, flake.turn * 0.6, kind === "sand" ? 0 : flake.turn * 0.4));
+      const scale = distance * 0.0065 * (0.6 + noise(i + 200) * 0.8);
+      matrix.compose(at, turn, size.set(scale * sizes[kind][0], scale, scale * sizes[kind][1]));
+      flakes.setMatrixAt(i, matrix);
+    }
+    flakes.instanceMatrix.needsUpdate = true;
+  };
+}
+
+/** Water that rises and falls in slow waves. Flat shading makes each facet glint as it tips. */
+function addWater(scene: THREE.Scene) {
+  const time = { value: 0 };
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.time = time;
+    shader.vertexShader = `uniform float time;\n${shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+transformed.y += 0.11 * sin(position.x * 0.55 + time * 1.1) + 0.11 * sin(position.z * 0.5 + position.x * 0.23 - time * 0.8);`,
+    )}`;
+  };
+  scene.add(new THREE.Mesh(buildWater(stops.length), material));
+  return { flow: (seconds: number) => void (time.value = seconds), dispose: () => material.dispose() };
 }
 
 /** A flock over the last stop. */
@@ -366,7 +511,7 @@ function addBirds(scene: THREE.Scene) {
   return (progress: number, seconds: number) => {
     for (const bird of flock) {
       const i: number = bird.userData.seed;
-      bird.visible = progress > BIRDS - 0.6;
+      bird.visible = progress > CURTAIN;
       bird.position.set(BIRDS * SPACING - 6 + i * 1.9 + (progress - BIRDS) * 16, 3.6 + noise(i + 2) * 2 + Math.sin(seconds * 0.8 + i) * 0.25, -20 - noise(i) * 6);
       bird.rotation.y = -0.9;
       for (const wing of bird.children) wing.rotation.x = -wing.userData.side * (0.3 + Math.sin(seconds * 7 + i * 1.9) * 0.5);

@@ -19,6 +19,9 @@ export type Part = {
  * shade, which is what makes the models look cut from card.
  */
 export class Facets {
+  /** Coarse ones are for things far away: about half the sides on every tube. */
+  constructor(private coarse = false) {}
+
   private positions: number[] = [];
   private colors: number[] = [];
   private count = 0;
@@ -51,6 +54,7 @@ export class Facets {
 
   /** Joins rings of points along a path. `up` is +1 on top of the ring and -1 below. */
   tube(rings: Ring[], sides: number, colorAt: (t: number, up: number) => Color, jitter?: number) {
+    if (this.coarse) sides = Math.max(Math.round(sides * 0.5), 3);
     const loops = rings.map((ring, i) => {
       const before = new Vector3(...rings[Math.max(i - 1, 0)].at);
       const after = new Vector3(...rings[Math.min(i + 1, rings.length - 1)].at);

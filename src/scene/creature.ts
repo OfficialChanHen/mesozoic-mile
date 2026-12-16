@@ -67,8 +67,9 @@ const onHead: Extra["kind"][] = ["frill", "horns", "crests", "headSpike", "headP
 
 type Spine = ReturnType<typeof smoothRings>;
 
-export function buildCreature(spec: Species) {
-  const mesh = new Facets();
+/** Distant ones have far fewer facets. */
+export function buildCreature(spec: Species, distant = false) {
+  const mesh = new Facets(distant);
   const back = new Color(spec.colors.back);
   const belly = new Color(spec.colors.belly);
   const mark = new Color(spec.colors.mark);
@@ -83,7 +84,7 @@ export function buildCreature(spec: Species) {
   };
 
   const { head, fore } = spec;
-  const spine = smoothRings(spec.spine, 34);
+  const spine = smoothRings(spec.spine, distant ? 14 : 34);
   const shoulderX = fore.at[0] + 0.15;
   const shoulder: [number, number] = [shoulderX, spine.reduce((best, ring) => (Math.abs(ring.at[0] - shoulderX) < Math.abs(best.at[0] - shoulderX) ? ring : best)).at[1]];
   const [toHeadX, toHeadY] = [head.at[0] - shoulder[0], head.at[1] - shoulder[1]];

@@ -20,17 +20,21 @@ vec2 turnAbout(vec2 point, vec2 joint, float angle) {
 `;
 
 const movement = `#include <begin_vertex>
+float beat = step;
+#ifdef USE_INSTANCING
+beat += float(gl_InstanceID) * 1.7; // A herd doesn't march in step.
+#endif
 if (limb.w > 0.0) {
   float low = smoothstep(0.0, 0.9, (limb.y - transformed.y) / limb.y);
-  transformed.xy = turnAbout(transformed.xy, limb.xy, gait * limb.w * (0.46 * sin(limb.z + step) - neck.y));
-  transformed.y += gait * limb.w * low * max(cos(limb.z + step), 0.0) * 0.16 * limb.y;
+  transformed.xy = turnAbout(transformed.xy, limb.xy, gait * limb.w * (0.46 * sin(limb.z + beat) - neck.y));
+  transformed.y += gait * limb.w * low * max(cos(limb.z + beat), 0.0) * 0.16 * limb.y;
 } else {
   if (neck.x > 0.99) transformed = vec3(skull + (transformed.xy - skull) * young, transformed.z * young);
   transformed.xy = turnAbout(transformed.xy, shoulder, dip * neck.x);
   transformed.z += glance * neck.x * neck.x;
   float tail = max(-position.x, 0.0);
   transformed.z += sin(sway - tail * 0.5) * 0.02 * pow(tail, 1.7);
-  transformed.y += gait * abs(sin(step)) * 0.07;
+  transformed.y += gait * abs(sin(beat)) * 0.07;
 }`;
 
 type Uniforms = Record<"step" | "gait" | "dip" | "glance" | "sway" | "young", { value: number }> & Record<"shoulder" | "skull", { value: THREE.Vector2 }>;

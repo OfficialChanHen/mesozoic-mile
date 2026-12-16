@@ -1,3 +1,4 @@
+import { CURTAIN, LAST_DAY } from "./impact";
 import { species } from "./species";
 
 /** Headings in radians: 0 walks right, positive turns away from the visitor. */
@@ -103,6 +104,15 @@ export const casts: Record<string, Actor[]> = {
   ],
 };
 
+/** Herds cross the land far behind. Each is drawn in one go, so its members are all one kind. */
+const herd = (slug: string, at: [number, number], size: [number, number], pace: number): Actor[] => file(at, size, pace, [1, 0.94, 0.86, 0.98, 0.9, 0.95].map((grown, i) => [slug, i * 0.085, grown]));
+
+export const herds: Record<string, Actor[]> = {
+  plateosaurus: herd("plateosaurus", [2, -38], [24, 8], 1.1),
+  velociraptor: herd("protoceratops", [1, -22], [14, 5], 0.9),
+  impact: herd("edmontosaurus", [2, -34], [24, 8], 2.6),
+};
+
 /** Eggs, beside whoever is sitting by them. */
 export const nests: Record<string, [x: number, z: number, size: number][]> = {
   plateosaurus: [[5.4, 1.4, 0.95]],
@@ -129,4 +139,9 @@ export function placeAt({ slug, grown = 1, at: [x, z], turn = 0, loop }: Actor, 
 }
 
 /** Animals from one stop never share the view at the next: they lived millions of years apart. */
-export const onStage = (stop: number, progress: number) => Math.abs(progress - stop) < 0.9;
+export function onStage(stop: number, progress: number) {
+  // On the last day they change places behind the dust instead.
+  if (stop === LAST_DAY && progress >= CURTAIN) return false;
+  if (stop === LAST_DAY + 1 && progress < CURTAIN) return false;
+  return Math.abs(progress - stop) < 0.9;
+}
