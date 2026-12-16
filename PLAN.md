@@ -8,7 +8,7 @@ Mesozoic Mile: the age of dinosaurs as a one-mile walk, plus a collection of din
 - [x] **After the first review:** gentler scrolling that rests only near a stop, captions that swipe with the scroll, and an ecosystem at each stop
 - [x] **Tier 2:** 62 dossiers, search and filters, a map of fossil sites, period colors throughout, linked relatives, "alive at the same time". Also: separate stops for the impact and the birds, and a way back to the exact spot on the walk
 - [x] **After the second review:** dated lines on the dossier timeline, sideways swipes on the walk, a switch to ancient plate positions, pronunciation and nickname on their own lines
-- [ ] **Tier 3:** the impact as the signature moment, more life in the landscape, share images per dossier
+- [x] **Tier 3:** the impact as the signature moment, herds, moving water, leaves, ash and sand, a share image per dossier. Also: pointers on the dossier timeline and a labeled control for its map
 - [ ] **Tier 4:** full pre-launch audit
 
 Stop for the owner's review after each tier.
@@ -44,8 +44,12 @@ Stop for the owner's review after each tier.
 - **Scene sizes are evened out** (display length grows with the square root of real length). At true scale Archaeopteryx is a speck beside Brachiosaurus. Dossiers show true size.
 - **60 dossiers, not 100.** Pictures are the limit, not pages. One parametric builder covers about 60 genera before animals start to look alike, and each fact needs checking by hand.
 - **Plain CSS, three.js used directly.** Few screens and one scene don't need more.
-- **Each stop's animals disappear 0.9 stops away,** and plants are batched per stop. The first keeps species that never met apart on wide screens. The second keeps the scene under 90,000 triangles and 50 draw calls.
+- **Each stop's animals disappear 0.9 stops away,** and plants are batched per stop. The first keeps species that never met apart on wide screens. The second keeps the scene under 50 draw calls and, at most stops, 100,000 triangles. The last day peaks near 130,000.
 - **The world is built in slices with blended colors cached,** because building it in one go froze slow phones. Lighthouse on a machine with no graphics card still reports about 1.7 s of blocking time on the walk. Check on a real phone in tier 4.
+- **The impact is told by scrolling** (`src/scene/impact.ts`). The asteroid falls on the way to the last day and lands just past it. The fireball, embers and dust fill the stretch before the birds. The animals change places behind the dust at its thickest, so the dead never share a view with the survivors. Light swells over a tenth of a screen or more and never flashes. With reduced motion the walk jumps from stop to stop, so this stretch is skipped.
+- **Leaves, ash and sand follow the place** (`src/scene/air.ts`): leaves only where broad-leaved trees grow, ash only near fire, sand only in the desert.
+- **Distant herds are one draw call each,** from a model with under half the facets. Their stops are Plateosaurus, Protoceratops and Edmontosaurus. Iguanodon has no dry ground wide enough.
+- **Share images are drawn by `npm run plates`,** not on request, so the site stays static.
 - **Follow the system's light or dark setting,** with no switch.
 
 ## Facts to watch

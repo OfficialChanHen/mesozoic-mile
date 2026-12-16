@@ -11,6 +11,7 @@ A static, scroll-driven timeline of the dinosaurs with a 3D landscape, plus a pa
 - `npm run test:e2e`: browser tests (Playwright), in `e2e`. Builds and starts the site on port 3124
 - `npm run check`: everything. Run it before every commit
 - `npm run plates`: re-renders the pictures in `public` from the 3D models. Run it after changing anything in `src/scene`
+- `npm run plates -- share/`: only the share images. Run it after adding a dossier or changing its name or dates
 - `npm run plates -- plates/iguanodon stills/`: the same, for only the names that start that way
 - `npm run map`: redraws today's map (`public/map.svg`), the maps of the past (`public/then`) and the moved fossil sites (`src/data/ancient-sites.json`). Needs the internet. Run it after changing `src/lib/map.ts`, or an animal's dates or sites
 - `npm run look -- phone dark`: with the site running on port 3124, saves a picture of every stop and page to `test-results/look`. Sizes: small, phone, tablet, desktop, sideways
@@ -18,7 +19,7 @@ A static, scroll-driven timeline of the dinosaurs with a 3D landscape, plus a pa
 ## Where things are
 - `src/data`: stops, dossiers (one file per period in `dossiers/`), period dates. All content lives here
 - `src/lib`: pure logic for dates, distance and wording
-- `src/scene`: the 3D world. `species.ts` holds the measurements of animals on the walk and `gallery.ts` those of the rest, `creature.ts` builds them, `biomes.ts` sets the land and sky at each stop, `cast.ts` says who is at each stop, how old they are and what they do, `rig.ts` moves them, `world.ts` draws it
+- `src/scene`: the 3D world. `species.ts` holds the measurements of animals on the walk and `gallery.ts` those of the rest, `creature.ts` builds them, `biomes.ts` sets the land and sky at each stop, `cast.ts` says who is at each stop, how old they are and what they do, `rig.ts` moves them, `impact.ts` times the last day, `air.ts` places leaves, ash and sand, `world.ts` draws it
 - `src/lib/motion.ts`: the only file that uses GSAP. Loaded late, and the walk works without it
 - `src/components/Walk.tsx`: ties scrolling to the ruler, captions and scene
 

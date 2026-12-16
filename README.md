@@ -6,7 +6,7 @@ The whole age of dinosaurs, laid out as a one-mile walk.
 
 Scroll, swipe or use the arrows to walk from 251.9 million years ago to the asteroid. A ruler shows the date and how far you've come. 186 million years fit in the mile, so one step is about 88,000 years. Along the way are 14 stops, the last one a few steps past the end, with the birds that survived.
 
-There are 62 dossiers: a map of where each animal was found, with a switch to where the continents were in its time, when it lived, how big it was beside a person, its closest relatives, who else was alive and one fun fact. Search them by name, or filter by period, place, food and group. Purple is Triassic, blue is Jurassic, green is Cretaceous and orange is the Paleogene that followed.
+There are 62 dossiers: a map of where each animal was found, on today's continents or on those of its time, when it lived, how big it was beside a person, its closest relatives, who else was alive and one fun fact. Search them by name, or filter by period, place, food and group. Purple is Triassic, blue is Jurassic, green is Cretaceous and orange is the Paleogene that followed.
 
 It works with a keyboard, with reduced motion, and without 3D.
 
