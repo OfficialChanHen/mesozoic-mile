@@ -73,8 +73,12 @@ export const biomes: Record<string, Place> = {
     plants: { broadleaf: 48, conifer: 34, flowers: 24, fern: 60, treeFern: 5 }, frame: [24, 11],
   },
   impact: {
-    sky: ["#170f18", "#d1542a"], sun: "#ffb066", light: [2.4, 1.5], ground: ["#75503d", "#5a4034"], hills: 4, mountains: 8, water: 0, sea: "#2f2a30", haze: 120,
-    plants: { dead: 40, rock: 24 }, frame: [30, 14],
+    sky: ["#1c1018", "#dd5a2a"], sun: "#ffb066", light: [2.4, 1.5], ground: ["#7a5c3c", "#62503a"], hills: 4, mountains: 8, water: 0, sea: "#2f2a30", haze: 120,
+    plants: { broadleaf: 26, conifer: 28, dead: 14, fern: 34, rock: 10 }, frame: [25, 12],
+  },
+  birds: {
+    sky: ["#4f9fcb", "#f6ecca"], sun: "#fff3cf", light: [2.9, 1.7], ground: ["#6d9440", "#8a9a4c"], hills: 4, mountains: 8, water: 0.25, sea: "#4c9297", haze: 140,
+    plants: { broadleaf: 40, fern: 96, flowers: 17, treeFern: 10, dead: 7, rock: 6 }, frame: [4.6, 3.1],
   },
 };
 

@@ -80,6 +80,7 @@ describe("the walk", () => {
     expect(periodAt(201.4).name).toBe("Jurassic");
     expect(periodAt(143.1).name).toBe("Cretaceous");
     expect(periodAt(66).name).toBe("Cretaceous");
+    expect(periodAt(62.5).name).toBe("Paleogene");
   });
 
   test("dates drop a pointless .0", () => {

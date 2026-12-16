@@ -5,11 +5,13 @@ import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { Page } from "@/components/Page";
 import { SeeOnWalk } from "@/components/WalkLinks";
+import { WorldMap } from "@/components/WorldMap";
 import { CHECKED, dossiers, findDossier } from "@/data/dossiers";
-import { periods } from "@/data/periods";
+import { PALEOGENE, periods } from "@/data/periods";
 import { stops } from "@/data/stops";
+import { aliveWith, relativesOf } from "@/lib/collection";
 import { describeLength, describeRange } from "@/lib/describe";
-import { formatMa, milesWalked, periodAt } from "@/lib/walk";
+import { formatMa, periodAt } from "@/lib/walk";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => dossiers.map(({ slug }) => ({ slug }));
@@ -31,7 +33,13 @@ export default async function DossierPage({ params }: PageProps<"/dinosaurs/[slu
   if (!dossier) notFound();
 
   const period = periodAt(dossier.from);
-  const stop = stops.find((s) => s.animals.includes(dossier.slug))!;
+  const stop = stops.find((s) => s.animals.includes(dossier.slug));
+  /** Animals that aren't on the walk lead to the stop nearest their time. */
+  const nearest = stops.reduce((best, s) => (Math.abs(s.ma - dossier.from) < Math.abs(best.ma - dossier.from) ? s : best));
+  const neighbors = aliveWith(dossier);
+  const timeline = period === PALEOGENE ? [...periods, PALEOGENE] : periods;
+  const [start, end] = [periods[0].from, timeline.at(-1)!.to];
+  const along = (ma: number) => (start - ma) / (start - end);
   const longest = dossier.length[1];
   const [personView, animalView] = await Promise.all([sideView("person"), sideView(dossier.slug)]);
   const person = (PERSON * personView.width) / personView.height;
@@ -41,8 +49,6 @@ export default async function DossierPage({ params }: PageProps<"/dinosaurs/[slu
     ["Length", describeLength(dossier.length)],
     ["Weight", dossier.weight],
     ["Food", dossier.diet],
-    ["Fossils", dossier.found],
-    ["Home", dossier.home],
     ["Group", dossier.group],
   ];
 
@@ -51,6 +57,9 @@ export default async function DossierPage({ params }: PageProps<"/dinosaurs/[slu
       <article className={`dossier plate-${period.name.toLowerCase()}`}>
         <div className="dossier-plate">
           <Image src={`/plates/${dossier.slug}.webp`} alt={`Model of ${dossier.name}`} width={1200} height={800} priority />
+          <p className={`lived band ${period.name.toLowerCase()}`}>
+            <strong>{period.name}</strong> {describeRange(dossier.from, dossier.to)}
+          </p>
         </div>
         <div className="dossier-intro">
           <h1>{dossier.name}</h1>
@@ -59,25 +68,33 @@ export default async function DossierPage({ params }: PageProps<"/dinosaurs/[slu
           </p>
           {!dossier.dinosaur && <p className="badge">Not a dinosaur</p>}
           <p className="fact">{dossier.fact}</p>
-          <SeeOnWalk stop={stop.id} />
+          <SeeOnWalk stop={(stop ?? nearest).id} label={stop ? "See it on the walk" : "See its time on the walk"} />
         </div>
         <section>
           <h2>When it lived</h2>
-          <p>{sentence(describeRange(dossier.from, dossier.to))}</p>
-          <div className="range" aria-hidden="true">
+          <div className="range" role="img" aria-label={`In the ${period.name}, ${describeRange(dossier.from, dossier.to)}`}>
             <div className="range-bands">
-              {periods.map((p) => (
-                <span key={p.name} className={`band ${p.name.toLowerCase()}`} style={{ "--span": p.from - p.to } as CSSProperties}>
-                  {p.name}
+              {timeline.map((p) => (
+                <span key={p.name} className={`band ${p.name.toLowerCase()}`} data-other={p !== period || undefined} style={{ "--span": p.from - p.to } as CSSProperties}>
+                  {p === PALEOGENE ? "" : p.name}
                 </span>
               ))}
             </div>
-            <span className="range-mark" style={{ "--from": milesWalked(dossier.from), "--to": milesWalked(dossier.to) } as CSSProperties} />
+            <span className="range-mark" style={{ "--from": along(dossier.from), "--to": along(dossier.to) } as CSSProperties} />
             <div className="range-ends">
-              <span>{formatMa(periods[0].from)} million years ago</span>
-              <span>{formatMa(periods.at(-1)!.to)}</span>
+              <span>{formatMa(start)} million years ago</span>
+              <span>{formatMa(end)}</span>
             </div>
           </div>
+          {dossier.dateNote && <p className="aside">{dossier.dateNote}</p>}
+        </section>
+        <section>
+          <h2>Where it was found</h2>
+          <WorldMap pins={[{ period: period.name, sites: dossier.sites }]} />
+          <p>{dossier.found}.</p>
+          <p className="aside">
+            Home: {dossier.home[0].toLowerCase() + dossier.home.slice(1)}. The map shows today&apos;s continents, which have drifted since.
+          </p>
         </section>
         <section>
           <h2>Beside a person</h2>
@@ -101,7 +118,7 @@ export default async function DossierPage({ params }: PageProps<"/dinosaurs/[slu
         <section>
           <h2>Closest relatives</h2>
           <ul className="relatives">
-            {dossier.relatives.map((relative) => {
+            {relativesOf(dossier).map((relative) => {
               const known = findDossier(relative.name.toLowerCase());
               return (
                 <li key={relative.name}>
@@ -110,23 +127,56 @@ export default async function DossierPage({ params }: PageProps<"/dinosaurs/[slu
               );
             })}
           </ul>
-          <div className="sources">
-            <h2>Sources</h2>
-            <ul>
-              {dossier.sources.map((source) => (
-                <li key={source.href}>
-                  <a href={source.href} target="_blank" rel="noopener noreferrer">
-                    {source.label} (opens in new tab)
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p>Checked {CHECKED}. Colors and skin are educated guesses.</p>
-          </div>
+        </section>
+        <section className="company">
+          <h2>Alive at the same time</h2>
+          {neighbors.length === 0 && <p>Nobody else in this collection.</p>}
+          {([["In the same part of the world", true], ["Elsewhere", false]] as const).map(([title, near]) => {
+            const group = neighbors.filter((other) => other.near === near);
+            if (!group.length) return null;
+            return (
+              <div key={title}>
+                <h3>{title}</h3>
+                <ul className={`plate-${period.name.toLowerCase()}`}>
+                  {group.map((other) => (
+                    <li key={other.slug}>
+                      <Link href={`/dinosaurs/${other.slug}`}>
+                        <Image src={`/plates/${other.slug}.webp`} alt="" width={1200} height={800} />
+                        <BreakableName name={other.name} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </section>
+        <section className="sources">
+          <h2>Sources</h2>
+          <ul>
+            {dossier.sources.map((source) => (
+              <li key={source.href}>
+                <a href={source.href} target="_blank" rel="noopener noreferrer">
+                  {source.label} (opens in new tab)
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p>Checked {CHECKED}. Colors and skin are educated guesses.</p>
         </section>
       </article>
     </Page>
   );
 }
 
-const sentence = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}.`;
+/** Long names may break, but only before "saurus". */
+function BreakableName({ name }: { name: string }) {
+  const [start, end] = name.split(/(?=saurus$)/);
+  return (
+    <>
+      {start}
+      <wbr />
+      {end}
+    </>
+  );
+}

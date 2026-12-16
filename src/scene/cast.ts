@@ -20,7 +20,7 @@ export type Actor = {
 const METERS: Record<string, number> = {
   euparkeria: 0.6, eoraptor: 1.25, herrerasaurus: 5, plateosaurus: 8, liliensternus: 5.15, dilophosaurus: 7, scutellosaurus: 1.3,
   brachiosaurus: 22, stegosaurus: 9, allosaurus: 8, archaeopteryx: 0.5, iguanodon: 10, spinosaurus: 14, velociraptor: 2, protoceratops: 2.3,
-  tyrannosaurus: 12.4, triceratops: 8.5,
+  tyrannosaurus: 12.4, triceratops: 8.5, edmontosaurus: 11, ankylosaurus: 7, tsidiiyazhi: 0.35,
 };
 
 /** Several animals sharing one loop, front to back. */
@@ -89,6 +89,17 @@ export const casts: Record<string, Actor[]> = {
     { slug: "tyrannosaurus", grown: 0.4, at: [-10.4, 4.4], turn: RIGHT, does: "watch" },
     { slug: "triceratops", at: [5.4, 0.8], turn: LEFT, does: "watch" },
     ...file([5, -13], [10, 3], 1.4, [["triceratops", 0, 0.52], ["triceratops", 0.1, 0.46], ["triceratops", 0.2, 0.5]]),
+  ],
+  impact: [
+    { slug: "edmontosaurus", at: [-4.6, -1], turn: RIGHT + 0.5, does: "watch" },
+    { slug: "edmontosaurus", grown: 0.42, at: [-0.6, 2.6], turn: RIGHT, does: "watch" },
+    { slug: "ankylosaurus", at: [6.2, 1.2], turn: LEFT - 0.2, does: "watch" },
+    ...file([2, -14], [13, 3.6], 3.2, [["edmontosaurus", 0], ["edmontosaurus", 0.24, 0.9], ["edmontosaurus", 0.42, 0.5]]),
+  ],
+  birds: [
+    { slug: "tsidiiyazhi", at: [-0.5, 0], turn: RIGHT, does: "watch" },
+    { slug: "tsidiiyazhi", grown: 0.92, at: [1.2, -0.9], turn: LEFT, does: "graze" },
+    { slug: "tsidiiyazhi", grown: 0.6, at: [0.7, 1.1], turn: LEFT, does: "graze" },
   ],
 };
 

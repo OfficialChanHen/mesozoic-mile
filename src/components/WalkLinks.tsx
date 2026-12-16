@@ -19,15 +19,15 @@ export function BackToWalk() {
   );
 }
 
-/** Leads to an animal's stop, unless the way back already does. */
-export function SeeOnWalk({ stop }: { stop: string }) {
+/** Leads to a stop, unless the way back already does. */
+export function SeeOnWalk({ stop, label }: { stop: string; label: string }) {
   const place = useRememberedPlace();
   const index = stops.findIndex(({ id }) => id === stop);
   if (place !== null && nearestStop(place, stops.length) === index) return null;
   return (
     <div className="actions">
       <Link href={stopHref(index, stops)} className="button">
-        See it on the walk
+        {label}
       </Link>
     </div>
   );

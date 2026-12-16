@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { findDossier } from "@/data/dossiers";
 import { stops, type Stop } from "@/data/stops";
+
+/** Spelled out here so the walk doesn't have to load every dossier. */
+const nameOf = (slug: string) => slug[0].toUpperCase() + slug.slice(1);
 
 type Props = { stop: Stop; index: number; onStart: () => void };
 
@@ -32,7 +34,7 @@ export function Caption({ stop, index, onStart }: Props) {
         {stop.animals.length > 0 && stop.animals.length < 3 && <span>Meet</span>}
         {stop.animals.map((slug) => (
           <Link key={slug} href={`/dinosaurs/${slug}`} className="button">
-            {findDossier(slug)!.name}
+            {nameOf(slug)}
           </Link>
         ))}
         {index === stops.length - 1 && (

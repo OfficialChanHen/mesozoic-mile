@@ -97,7 +97,7 @@ test("pressing Next twice quickly goes two stops on", async ({ page }) => {
 });
 
 test("the footer can be reached and stays put", async ({ page }) => {
-  await startWalk(page, "#impact");
+  await startWalk(page, "#birds");
   await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
   await page.waitForTimeout(1500);
   await expect(page.getByRole("contentinfo")).toBeInViewport({ ratio: 0.95 });
@@ -110,6 +110,16 @@ test("the distance reaches exactly one mile at the impact", async ({ page }) => 
   await expect(readout(page)).toContainText("1.00 mile");
 });
 
+test("after the impact, the birds get a scene of their own past the end of the mile", async ({ page }) => {
+  await startWalk(page, "#impact");
+  await expect(readout(page)).toContainText("Cretaceous");
+  await page.getByRole("button", { name: "Next stop" }).click();
+  await atStop(page, "birds");
+  await expect(readout(page)).toContainText("62.5 million years ago");
+  await expect(readout(page)).toContainText("Paleogene 1.02 miles walked");
+  await expect.poll(() => captionOffset(page, "The survivors")).toBe(0);
+});
+
 test("next and previous step through the stops and stop at the ends", async ({ page }) => {
   await startWalk(page);
   const [previous, next] = [page.getByRole("button", { name: "Previous stop" }), page.getByRole("button", { name: "Next stop" })];
@@ -120,7 +130,7 @@ test("next and previous step through the stops and stop at the ends", async ({ p
   await atStop(page, "eoraptor");
   await previous.click();
   await atStop(page, "euparkeria");
-  await scrollToProgress(page, 12);
+  await scrollToProgress(page, 13);
   await expect(next).toBeDisabled();
 });
 
@@ -160,7 +170,7 @@ test("the keyboard reaches a caption off screen and brings it into view", async 
 });
 
 test("the end of the mile leads on to the dossiers", async ({ page }) => {
-  await startWalk(page, "#impact");
+  await startWalk(page, "#birds");
   await page.getByRole("link", { name: "Meet them all" }).click();
   await expect(page).toHaveURL(/\/dinosaurs$/);
 });

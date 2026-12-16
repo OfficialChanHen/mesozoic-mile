@@ -14,10 +14,11 @@ export default function About() {
         The age of dinosaurs, the Mesozoic Era, ran from 251.9 to 66 million years ago. Here that is one mile, so a single step covers about 88,000 years. At the same scale, the walk from the
         asteroid to today is another third of a mile, and our own species fits in the last nine feet.
       </p>
+      <p>The last stop lies a few steps past the mile, in the Paleogene Period, because some dinosaurs outlived the asteroid: the birds.</p>
       <p>The ruler is true to scale. The stops are evenly spaced as you scroll, so some stretches of time pass faster than others.</p>
       <h2>What is a guess</h2>
       <p>
-        Colors, skin and poses are educated guesses. Sizes in the landscape are evened out so small animals can be seen; dossiers show true size. The places are impressions, not maps.
+        Colors, skin and poses are educated guesses. Sizes in the landscape are evened out so small animals can be seen; dossiers show true size. The places are impressions.
       </p>
       <p>
         Animals at one stop shared a place and a time. Tracks suggest young Stegosaurus walked with adults. Three young Triceratops were found together, and a Velociraptor was found locked in a fight with a
@@ -30,6 +31,17 @@ export default function About() {
           International Chronostratigraphic Chart
         </a>
         . Each dossier links to its sources and says when it was checked. Where scientists disagree, it says so.
+      </p>
+      <p>
+        The dots on the maps are rough. They come from{" "}
+        <a href="https://paleobiodb.org/" target="_blank" rel="noopener noreferrer">
+          the Paleobiology Database
+        </a>
+        , and show the main places each animal was found, not all of them. The coastlines are from{" "}
+        <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">
+          Natural Earth
+        </a>
+        , which is in the public domain.
       </p>
       <h2>The models</h2>
       <p>Every animal is built in code from a handful of measurements and drawn with three.js. Scrolling is smoothed with GSAP. No outside models, photos or artwork are used.</p>

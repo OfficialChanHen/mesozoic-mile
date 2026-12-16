@@ -1,40 +1,23 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
+import { Suspense } from "react";
+import { Browser, Collection } from "@/components/Collection";
 import { Page } from "@/components/Page";
-import { dossiers } from "@/data/dossiers";
-import { periods } from "@/data/periods";
-import { describeRange } from "@/lib/describe";
-import { periodAt } from "@/lib/walk";
+import { entries } from "@/lib/collection";
 
 export const metadata: Metadata = {
   title: "Dinosaur dossiers",
-  description: "Every animal on the walk: where it lived, when, how big it was, its closest relatives and one fun fact.",
+  description: `${entries.length} dinosaurs and close kin, with a map of where they were found. Search by name, or filter by period, place, food and group.`,
 };
 
 export default function Dinosaurs() {
   return (
     <Page>
       <h1>Dinosaur dossiers</h1>
-      <p className="lead">Every animal on the walk, oldest first. Dates are in millions of years ago.</p>
-      {periods.map((period) => (
-        <section key={period.name} className={`collection plate-${period.name.toLowerCase()}`}>
-          <h2 className={`band ${period.name.toLowerCase()}`}>{period.name}</h2>
-          <ul>
-            {dossiers
-              .filter((dossier) => periodAt(dossier.from) === period)
-              .map((dossier) => (
-                <li key={dossier.slug}>
-                  <Link href={`/dinosaurs/${dossier.slug}`}>
-                    <Image src={`/plates/${dossier.slug}.webp`} alt="" width={1200} height={800} />
-                    <strong>{dossier.name}</strong>
-                    <span>{describeRange(dossier.from, dossier.to).replace(" million years ago", "")}</span>
-                  </Link>
-                </li>
-              ))}
-          </ul>
-        </section>
-      ))}
+      <p className="lead">Oldest first. Dates are in millions of years ago.</p>
+      {/* The whole list is in the page itself, so it also works without JavaScript. */}
+      <Suspense fallback={<Browser entries={entries} />}>
+        <Collection entries={entries} />
+      </Suspense>
     </Page>
   );
 }

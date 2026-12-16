@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { buildCreature } from "../src/scene/creature";
 import { buildPerson } from "../src/scene/person";
-import { species } from "../src/scene/species";
+import { everySpecies } from "../src/scene/gallery";
 import { stops } from "../src/data/stops";
 import { biomeAt } from "../src/scene/biomes";
 import { createWorld } from "../src/scene/world";
@@ -51,7 +51,7 @@ function render(geometry: THREE.BufferGeometry, view: "plate" | "side") {
 }
 
 const shots: Record<string, () => string | Promise<string>> = { "side/person": () => render(buildPerson(), "side") };
-for (const [slug, spec] of Object.entries(species)) {
+for (const [slug, spec] of Object.entries(everySpecies)) {
   shots[`plates/${slug}`] = () => render(buildCreature(spec), "plate");
   shots[`side/${slug}`] = () => render(buildCreature(spec), "side");
 }

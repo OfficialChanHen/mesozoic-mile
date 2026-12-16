@@ -1,4 +1,4 @@
-import { MILE_END, MILE_START, periods, type Period } from "@/data/periods";
+import { MILE_END, MILE_START, PALEOGENE, periods, type Period } from "@/data/periods";
 
 /** Progress is measured in stops: 2.5 is halfway from stop 2 to stop 3. */
 export function clampProgress(progress: number, count: number) {
@@ -14,10 +14,10 @@ export function maAt(progress: number, dates: number[]) {
   return dates[i] + (dates[i + 1] - dates[i]) * (p - i);
 }
 
-/** The Mesozoic is one mile long. */
+/** The Mesozoic is one mile long. Later dates lie past its end. */
 export const milesWalked = (ma: number) => (MILE_START - ma) / (MILE_START - MILE_END);
 
-export const periodAt = (ma: number): Period => periods.findLast((period) => ma <= period.from) ?? periods[0];
+export const periodAt = (ma: number): Period => (ma < MILE_END ? PALEOGENE : (periods.findLast((period) => ma <= period.from) ?? periods[0]));
 
 export const formatMa = (ma: number) => String(Math.round(ma * 10) / 10);
 

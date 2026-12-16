@@ -1,6 +1,6 @@
 "use client";
 
-import { periods } from "@/data/periods";
+import { allPeriods } from "@/data/periods";
 import { stops } from "@/data/stops";
 import { formatMa, periodAt } from "@/lib/walk";
 
@@ -11,7 +11,7 @@ export function StopList({ current }: { current: number }) {
         All stops
       </button>
       <nav id="all-stops" aria-label="All stops" popover="auto" className="stop-list">
-        {periods.map((period) => (
+        {allPeriods.map((period) => (
           <section key={period.name} aria-labelledby={`stops-${period.name}`}>
             <h2 id={`stops-${period.name}`} className={`band ${period.name.toLowerCase()}`}>
               {period.name}

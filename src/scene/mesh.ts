@@ -1,12 +1,9 @@
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Vector3 } from "three";
+import { noise } from "@/lib/noise";
+
+export { noise };
 
 export type P3 = [x: number, y: number, z: number];
-
-/** Repeatable noise from 0 to 1, so every visit and every still picture match. */
-export function noise(n: number) {
-  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return s - Math.floor(s);
-}
 
 export type Part = {
   /** Hip or shoulder x and y, where in the step this leg is (radians), and how far it swings. */

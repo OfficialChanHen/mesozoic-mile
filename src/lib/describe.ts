@@ -1,6 +1,9 @@
 import { formatMa } from "./walk";
 
-export const describeRange = (from: number, to: number) => (from === to ? `about ${formatMa(from)}` : `${formatMa(from)} to ${formatMa(to)}`) + " million years ago";
+/** For places where "million years ago" is already said. */
+export const shortRange = (from: number, to: number) => (from === to ? `about ${formatMa(from)}` : `${formatMa(from)} to ${formatMa(to)}`);
+
+export const describeRange = (from: number, to: number) => `${shortRange(from, to)} million years ago`;
 
 export function describeLength([least, most]: [number, number]) {
   const small = most < 1;

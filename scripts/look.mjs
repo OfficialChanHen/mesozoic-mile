@@ -19,8 +19,8 @@ for (const [i, stop] of stops.entries()) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${out}/${String(i).padStart(2, "0")}-${stop}.png` });
 }
-for (const path of ["dinosaurs", "dinosaurs/tyrannosaurus", "dinosaurs/archaeopteryx", "about", "privacy", "nowhere"]) {
+for (const path of ["dinosaurs", "dinosaurs?place=Africa", "dinosaurs/tyrannosaurus", "dinosaurs/archaeopteryx", "dinosaurs/tsidiiyazhi", "about", "privacy", "nowhere"]) {
   await page.goto(`${base}/${path}`);
-  await page.screenshot({ path: `${out}/page-${path.replace("/", "-")}.png`, fullPage: true });
+  await page.screenshot({ path: `${out}/page-${path.replace(/\W/g, "-")}.png`, fullPage: true });
 }
 await browser.close();

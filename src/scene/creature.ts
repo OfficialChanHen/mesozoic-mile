@@ -18,6 +18,8 @@ export type Species = {
     /** Height of the snout tip as a share of the skull's height. */
     snout: number;
     beak?: boolean;
+    /** A bird's round head and short bill, instead of a muzzle and jaw. */
+    bill?: boolean;
   };
   hind: Limb;
   fore: Limb;
@@ -45,11 +47,23 @@ export type Extra =
   | { kind: "wings"; size: number }
   | { kind: "tailFan"; size: number; length: number }
   | { kind: "thumbSpike"; size: number }
-  | { kind: "scutes"; size: number };
+  | { kind: "scutes"; size: number }
+  /** Spikes in rows along the body. `out` runs from 0, straight up, to 1, straight sideways. */
+  | { kind: "spikes"; from: number; to: number; count: number; size: number; out: number; radius?: number }
+  /** One spike on the skull, or a pair when it stands off the midline. Points are [along, up, out]. */
+  | { kind: "headSpike"; from: P3; to: P3; radius: number }
+  /** A thin plate along the top of the skull: [along, up] points. With `across`, [out, up] points that far along it. */
+  | { kind: "headPlate"; outline: [number, number][]; across?: number }
+  /** A rounded part of the skull: [along, up, half height, half width]. */
+  | { kind: "headLump"; path: [number, number, number, number][] }
+  | { kind: "frillSpikes"; size: number }
+  | { kind: "club"; size: number }
+  | { kind: "sickles"; size: number }
+  | { kind: "legWings"; size: number };
 
 export type Joints = { shoulder: [number, number]; skull: [number, number]; hip: number; reach: number };
 
-const onHead: Extra["kind"][] = ["frill", "horns", "crests"];
+const onHead: Extra["kind"][] = ["frill", "horns", "crests", "headSpike", "headPlate", "headLump", "frillSpikes"];
 
 type Spine = ReturnType<typeof smoothRings>;
 
@@ -91,7 +105,10 @@ export function buildCreature(spec: Species) {
   const profile = (rows: [number, number, number, number][]) =>
     rows.map(([along, up, high, wide]) => ({ at: skull(along, up), ry: (high * head.height) / 2, rz: (wide * head.width) / 2 }));
   const tip = head.snout;
-  mesh.tube(
+  if (head.bill) {
+    mesh.tube(profile([[-0.16, -0.06, 0.6, 0.64], [0.06, 0.04, 0.98, 0.98], [0.3, 0.06, 1, 1], [0.5, 0.02, 0.8, 0.8], [0.62, -0.02, 0.44, 0.44]]), 9, (_, up) => skin(0.02, up));
+    mesh.cone(skull(0.56, 0), skull(1, -0.16), 0.2 * head.height, 6, horn);
+  } else mesh.tube(
     profile([
       [-0.14, 0.02, 0.72, 0.72],
       [0.12, 0.1, 0.84, 1],
@@ -103,7 +120,7 @@ export function buildCreature(spec: Species) {
     8,
     (t, up) => (head.beak && t > 0.8 ? horn : skin(0.02, up)),
   );
-  mesh.tube(
+  if (!head.bill) mesh.tube(
     profile([
       [0, -0.24, 0.3, 0.7],
       [0.35, -0.34, 0.26, 0.64],
@@ -114,7 +131,7 @@ export function buildCreature(spec: Species) {
     (t) => (head.beak && t > 0.7 ? horn : belly),
   );
   for (const side of [-1, 1]) {
-    const eye = skull(0.3, 0.24, side * 0.4);
+    const eye = head.bill ? skull(0.4, 0.14, side * 0.42) : skull(0.3, 0.24, side * 0.4);
     mesh.cone(eye, [eye[0] + 0.02, eye[1], eye[2] + side * 0.05 * (head.width + 0.3)], 0.07 * (head.height + 0.15), 6, dark, 0);
   }
 
@@ -341,6 +358,73 @@ function addExtra(mesh: Facets, extra: Extra, { spec, spine, skull, back, mark, 
     case "thumbSpike": {
       const { at, z, radius } = spec.fore;
       for (const side of [-1, 1]) mesh.cone([at[0] - side * at[1] * 0.12, at[1] * 0.16, side * (z - radius * 0.2)], [at[0] - side * at[1] * 0.12 + extra.size * 0.5, at[1] * 0.16 + extra.size, side * (z - radius * 0.9)], 0.07, 5, horn);
+      break;
+    }
+    case "spikes":
+      for (let i = 0; i < extra.count; i++) {
+        const ring = ringAt(extra.from + (extra.to - extra.from) * (extra.count > 1 ? i / (extra.count - 1) : 0));
+        const angle = (extra.out * Math.PI) / 2;
+        for (const side of [-1, 1]) {
+          const [up, out] = [Math.cos(angle), Math.sin(angle) * side];
+          const root: P3 = [ring.at[0], ring.at[1] + up * ring.ry * 0.85, Math.max(0.2, Math.abs(out)) * side * ring.rz * 0.85];
+          mesh.cone(root, [root[0] - extra.size * 0.45, root[1] + up * extra.size, root[2] + (out + 0.15 * side) * extra.size], extra.radius ?? extra.size * 0.16, 5, horn);
+        }
+      }
+      break;
+    case "headSpike":
+      for (const side of extra.from[2] || extra.to[2] ? [-1, 1] : [1])
+        mesh.cone(skull(extra.from[0], extra.from[1], side * extra.from[2]), skull(extra.to[0], extra.to[1], side * extra.to[2]), extra.radius, 6, horn);
+      break;
+    case "headPlate": {
+      const middle = extra.outline.reduce(([a, b], [x, y]) => [a + x / extra.outline.length, b + y / extra.outline.length], [0, 0]);
+      extra.outline.forEach((p, i) => {
+        const q = extra.outline[(i + 1) % extra.outline.length];
+        for (const side of [-1, 1]) {
+          const { across } = extra;
+          const on = ([a, up]: number[], bulge = 0) => (across === undefined ? skull(a, up, bulge * 0.16) : skull(across + bulge * 0.05, up, a));
+          mesh.tri(on(p), on(q), on(middle, side), mark, 0.14);
+        }
+      });
+      break;
+    }
+    case "headLump":
+      mesh.tube(extra.path.map(([along, up, ry, rz]) => ({ at: skull(along, up), ry, rz })), 8, (t, up) => (up > 0.3 ? mark : back));
+      break;
+    case "frillSpikes": {
+      const centre = skull(-0.02, 0.2);
+      for (const [angle, share] of [[0.35, 0.55], [0.75, 0.85], [1.15, 1]])
+        for (const side of [-1, 1]) {
+          const at = (reach: number): P3 => [centre[0] - reach * (0.62 + 0.3 * Math.sin(angle)), centre[1] + Math.sin(angle) * reach * 0.95, side * Math.cos(angle) * reach * 0.9];
+          mesh.cone(at(extra.size * 0.9), at(extra.size * (1 + 0.85 * share)), 0.12, 5, horn);
+        }
+      break;
+    }
+    case "club": {
+      const end = ringAt(0.02);
+      const knob = (dx: number, share: number) => ({ at: [end.at[0] + dx * extra.size, end.at[1], 0] as P3, ry: extra.size * 0.5 * share, rz: extra.size * 0.85 * share });
+      mesh.tube([knob(-0.7, 0.2), knob(-0.4, 0.9), knob(0.2, 1), knob(0.7, 0.25)], 8, () => mark);
+      break;
+    }
+    case "sickles": {
+      const { at, z, reach = 1 } = spec.fore;
+      for (const side of [-1, 1]) {
+        mesh.part = { limb: [at[0], at[1], side > 0 ? Math.PI / 2 : Math.PI * 1.5, 0.3] };
+        for (const spread of [-1, 0, 1]) {
+          const root: P3 = [at[0] + reach * 0.3, at[1] - reach * 0.72, side * (z * 1.08 + spread * 0.12)];
+          const bend: P3 = [root[0] + extra.size * 0.5, root[1] - extra.size * 0.42, root[2]];
+          mesh.tube([{ at: root, ry: 0.08, rz: 0.06 }, { at: bend, ry: 0.055, rz: 0.04 }, { at: [bend[0] + extra.size * 0.22, bend[1] - extra.size * 0.6, bend[2]], ry: 0.005, rz: 0.005 }], 5, () => horn);
+        }
+      }
+      break;
+    }
+    case "legWings": {
+      const [x, h] = spec.hind.at;
+      for (const side of [-1, 1])
+        for (let i = 0; i < 6; i++) {
+          const root: P3 = [x + 0.15 - i * 0.07, h * (0.62 - i * 0.08), side * spec.hind.z * 1.1];
+          const end: P3 = [root[0] - extra.size, root[1] + extra.size * 0.04 * (i - 2), root[2] + side * extra.size * 0.45];
+          mesh.tri([root[0], root[1] + 0.12, root[2]], [root[0], root[1] - 0.12, root[2]], end, i % 2 ? mark : back, 0.14);
+        }
       break;
     }
     case "scutes":

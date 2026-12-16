@@ -150,4 +150,43 @@ export const species: Record<string, Species> = {
     fore: { at: [1.4, 1.95], z: 0.72, radius: 0.28, pose: "pillar" },
     extras: [{ kind: "frill", size: 1.7 }, { kind: "horns", brow: 1.35, nose: 0.38 }],
   },
+  edmontosaurus: {
+    colors: { back: "#6f6548", belly: "#d3c49b", mark: "#453e2c" },
+    bands: 8,
+    spine: [[-5.2, 2.6, 0.05, 0.03], [-3.6, 2.75, 0.34, 0.18], [-1.8, 2.95, 0.66, 0.42], [-0.2, 3.1, 1, 0.74], [1.2, 2.8, 0.96, 0.74], [2.2, 2.65, 0.66, 0.5], [2.9, 3, 0.4, 0.31], [3.4, 3.45, 0.32, 0.25]],
+    head: { at: [3.4, 3.48], length: 1.45, height: 0.66, width: 0.44, pitch: 0.34, snout: 0.5, beak: true },
+    hind: { at: [-0.2, 2.75], z: 0.52, radius: 0.31, pose: "bird" },
+    fore: { at: [2.1, 2.15], z: 0.48, radius: 0.15, pose: "pillar" },
+    extras: [{ kind: "headLump", path: [[-0.2, 0.4, 0.03, 0.03], [-0.06, 0.48, 0.15, 0.09], [0.14, 0.5, 0.2, 0.11], [0.3, 0.44, 0.12, 0.08], [0.4, 0.38, 0.03, 0.03]] }],
+  },
+  ankylosaurus: {
+    colors: { back: "#7d6a4a", belly: "#cdb98c", mark: "#57482f", horn: "#cbb98f" },
+    bands: 0,
+    spine: [[-4.8, 1.3, 0.12, 0.16], [-3.5, 1.35, 0.15, 0.18], [-2.2, 1.55, 0.38, 0.52], [-0.7, 1.8, 0.82, 1.25], [0.9, 1.75, 0.82, 1.25], [2, 1.6, 0.56, 0.8], [2.7, 1.55, 0.42, 0.5]],
+    head: { at: [2.75, 1.5], length: 1.3, height: 0.82, width: 0.98, pitch: 0.24, snout: 0.6, beak: true },
+    hind: { at: [-1, 1.6], z: 0.82, radius: 0.28, pose: "pillar" },
+    fore: { at: [1.4, 1.45], z: 0.82, radius: 0.25, pose: "pillar" },
+    extras: [
+      { kind: "club", size: 0.62 },
+      { kind: "spikes", from: 0.34, to: 0.9, count: 8, size: 0.28, out: 0.16, radius: 0.15 },
+      { kind: "spikes", from: 0.34, to: 0.9, count: 8, size: 0.34, out: 0.5, radius: 0.16 },
+      { kind: "spikes", from: 0.3, to: 0.92, count: 9, size: 0.42, out: 0.88, radius: 0.16 },
+      { kind: "headSpike", from: [0, 0.3, 0.42], to: [-0.22, 0.5, 0.78], radius: 0.15 },
+      { kind: "headSpike", from: [0.05, -0.2, 0.42], to: [-0.12, -0.45, 0.76], radius: 0.14 },
+    ],
+  },
+  // Its skull is unknown. The head follows its living cousins, the mousebirds.
+  tsidiiyazhi: {
+    colors: { back: "#4d7883", belly: "#ecd5a0", mark: "#2c4752", horn: "#2e2a28" },
+    bands: 0,
+    spine: [[-5, 1.6, 0.04, 0.12], [-3, 1.8, 0.07, 0.18], [-1.4, 2.1, 0.26, 0.28], [-0.4, 2.35, 0.82, 0.68], [0.8, 2.7, 1.16, 0.94], [1.8, 3.35, 0.96, 0.82], [2.4, 3.95, 0.74, 0.68]],
+    head: { at: [2.55, 4.15], length: 1.7, height: 1.4, width: 1.25, pitch: 0.1, snout: 0.1, bill: true },
+    hind: { at: [0.3, 1.65], z: 0.36, radius: 0.12, pose: "bird" },
+    fore: { at: [1.5, 3], z: 0.78, radius: 0.1, pose: "arm", reach: 0.5 },
+    extras: [
+      { kind: "wings", size: 3 },
+      { kind: "tailFan", size: 0.6, length: 0.34 },
+      { kind: "headPlate", outline: [[0.36, 0.44], [0.1, 0.72], [-0.42, 0.74], [-0.2, 0.44], [-0.12, 0.24]] },
+    ],
+  },
 };

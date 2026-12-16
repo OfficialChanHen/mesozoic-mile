@@ -17,11 +17,11 @@ describe("biomes", () => {
   });
 
   test("the land never jumps as you walk", () => {
-    for (let p = 0; p < 12; p += 0.01) expect(Math.abs(biomeAt(p + 0.01).hills - biomeAt(p).hills)).toBeLessThan(0.5);
+    for (let p = 0; p < 13; p += 0.01) expect(Math.abs(biomeAt(p + 0.01).hills - biomeAt(p).hills)).toBeLessThan(0.5);
   });
 
   test("past the ends is the same as the ends", () => {
     expect(biomeAt(-3)).toEqual(biomeAt(0));
-    expect(biomeAt(40)).toEqual(biomeAt(12));
+    expect(biomeAt(40)).toEqual(biomeAt(13));
   });
 });

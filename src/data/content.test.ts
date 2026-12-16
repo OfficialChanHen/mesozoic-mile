@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { dossiers, findDossier } from "./dossiers";
 import { MILE_END, MILE_START, periods } from "./periods";
 import { stops } from "./stops";
-import { species } from "@/scene/species";
+import { everySpecies } from "@/scene/gallery";
 
 test("periods run from the start of the mile to the end without gaps", () => {
   expect(periods[0].from).toBe(MILE_START);
@@ -11,11 +11,19 @@ test("periods run from the start of the mile to the end without gaps", () => {
 });
 
 describe("stops", () => {
-  test("there are 13, in order, from the first day to the impact", () => {
-    expect(stops).toHaveLength(13);
+  test("there are 14, in order, from the first day to the impact and on to the birds", () => {
+    expect(stops).toHaveLength(14);
     expect(stops[0].ma).toBe(MILE_START);
-    expect(stops.at(-1)!.ma).toBe(MILE_END);
+    expect(stops.at(-2)!.ma).toBe(MILE_END);
     stops.slice(1).forEach((stop, i) => expect(stop.ma, stop.id).toBeLessThan(stops[i].ma));
+  });
+
+  test("the extinction and the survivors are two separate stops", () => {
+    const [impact, birds] = stops.slice(-2);
+    expect([impact.id, birds.id]).toEqual(["impact", "birds"]);
+    expect(impact.animals).not.toContain("tsidiiyazhi");
+    expect(birds.animals).toEqual(["tsidiiyazhi"]);
+    expect(birds.story).toContain("dinosaurs");
   });
 
   test("each has its own link", () => {
@@ -38,10 +46,7 @@ describe("stops", () => {
 });
 
 describe("dossiers", () => {
-  test("every dossier is reachable from a stop", () => {
-    const visited = stops.flatMap((stop) => stop.animals);
-    expect(dossiers.map((d) => d.slug).sort()).toEqual([...visited].sort());
-  });
+  test("no animal has two", () => expect(new Set(dossiers.map((d) => d.slug)).size).toBe(dossiers.length));
 
   test.each(dossiers.map((d) => [d.slug, d] as const))("%s is complete and sourced", (slug, d) => {
     expect(slug).toBe(d.name.toLowerCase());
@@ -50,9 +55,11 @@ describe("dossiers", () => {
     expect(d.relatives.length).toBeGreaterThanOrEqual(2);
     expect(d.relatives.map((r) => r.name)).not.toContain(d.name);
     for (const text of [d.say, d.meaning, d.weight, d.diet, d.found, d.home, d.fact, d.group]) expect(text.trim()).not.toBe("");
+    expect(d.sites.length).toBeGreaterThan(0);
+    expect(d.fact.length, "fact").toBeLessThanOrEqual(175);
     expect(d.sources.length).toBeGreaterThan(0);
     for (const source of d.sources) expect(source.href).toMatch(/^https:\/\//);
-    expect(species[slug], "a 3D model").toBeDefined();
+    expect(everySpecies[slug], "a 3D model").toBeDefined();
   });
 
   test("Euparkeria is never called a dinosaur", () => {

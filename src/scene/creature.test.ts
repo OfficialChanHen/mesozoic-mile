@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { buildCreature } from "./creature";
-import { species } from "./species";
+import { everySpecies } from "./gallery";
 
-describe.each(Object.entries(species))("%s", (_, spec) => {
+describe.each(Object.entries(everySpecies))("%s", (_, spec) => {
   const geometry = buildCreature(spec);
   const position = geometry.getAttribute("position");
   geometry.computeBoundingBox();
@@ -51,6 +51,6 @@ describe.each(Object.entries(species))("%s", (_, spec) => {
 });
 
 test("the same measurements always give the same animal", () => {
-  const [a, b] = [0, 1].map(() => buildCreature(species.triceratops).getAttribute("position").array);
+  const [a, b] = [0, 1].map(() => buildCreature(everySpecies.triceratops).getAttribute("position").array);
   expect(a).toEqual(b);
 });

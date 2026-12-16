@@ -17,8 +17,8 @@ export type World = {
 };
 
 const FOV = 30;
-const IMPACT = stops.length - 1;
-const ERUPTIONS = stops.findIndex((stop) => stop.id === "eruptions");
+const indexOf = (id: string) => stops.findIndex((stop) => stop.id === id);
+const [ERUPTIONS, IMPACT, BIRDS] = ["eruptions", "impact", "birds"].map(indexOf);
 
 /** Lets the browser answer taps and scrolling between steps of the build. */
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
@@ -199,7 +199,7 @@ function addFish(scene: THREE.Scene, material: THREE.Material) {
   mesh.tube([[-0.9, 0.06], [-0.5, 0.16], [0.1, 0.27], [0.6, 0.2], [0.95, 0.03]].map(([x, r]) => ({ at: [x, 0, 0], ry: r, rz: r * 0.6 })), 6, () => scales);
   mesh.tri([-0.85, 0, 0], [-1.35, 0.36, 0], [-1.3, -0.34, 0], fin);
   mesh.tri([0.2, 0.24, 0], [-0.25, 0.55, 0], [-0.3, 0.18, 0], fin);
-  const river = stops.findIndex((stop) => stop.id === "spinosaurus") * SPACING;
+  const river = indexOf("spinosaurus") * SPACING;
   const school = [0, 1, 2].map((i) => {
     const fish = new THREE.Mesh(mesh.build(), material);
     scene.add(fish);
@@ -340,13 +340,14 @@ function addAsteroid(scene: THREE.Scene, glow: THREE.Material) {
   scene.add(asteroid);
   return (progress: number) => {
     // Falls towards the horizon over the last stretch of the walk.
-    const t = Math.min(Math.max((progress - (IMPACT - 0.65)) / 0.65, 0), 1);
-    asteroid.visible = t > 0;
+    // Walking on past the last day, it drops out of sight behind the hills.
+    const t = Math.max((progress - (IMPACT - 0.65)) / 0.65, 0);
+    asteroid.visible = t > 0 && t < 1.8;
     asteroid.position.set(IMPACT * SPACING - 46 + t * 54, 62 - t * 38.5, -96);
   };
 }
 
-/** The dinosaurs that got away. */
+/** A flock over the last stop. */
 function addBirds(scene: THREE.Scene) {
   const paint = new THREE.Color("#120d12");
   const flock = Array.from({ length: 6 }, (_, i) => {
@@ -365,8 +366,8 @@ function addBirds(scene: THREE.Scene) {
   return (progress: number, seconds: number) => {
     for (const bird of flock) {
       const i: number = bird.userData.seed;
-      bird.visible = progress > IMPACT - 0.6;
-      bird.position.set(IMPACT * SPACING - 7 + i * 1.7 + (progress - IMPACT) * 16, 8.2 + noise(i + 2) * 3 + Math.sin(seconds * 0.8 + i) * 0.25, -8 - noise(i) * 6);
+      bird.visible = progress > BIRDS - 0.6;
+      bird.position.set(BIRDS * SPACING - 6 + i * 1.9 + (progress - BIRDS) * 16, 3.6 + noise(i + 2) * 2 + Math.sin(seconds * 0.8 + i) * 0.25, -20 - noise(i) * 6);
       bird.rotation.y = -0.9;
       for (const wing of bird.children) wing.rotation.x = -wing.userData.side * (0.3 + Math.sin(seconds * 7 + i * 1.9) * 0.5);
     }

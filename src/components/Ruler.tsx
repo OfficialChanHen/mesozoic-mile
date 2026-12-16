@@ -1,10 +1,10 @@
 import type { CSSProperties } from "react";
-import { MILE_END, MILE_START, periods } from "@/data/periods";
+import { allPeriods, MILE_END, MILE_START } from "@/data/periods";
 import { stops } from "@/data/stops";
 import { formatMa, milesWalked, periodAt } from "@/lib/walk";
 
 const at = (ma: number, rest: CSSProperties = {}) => ({ "--at": MILE_START - ma, ...rest }) as CSSProperties;
-const tens = Array.from({ length: 19 }, (_, i) => 250 - i * 10);
+const tens = Array.from({ length: 20 }, (_, i) => 250 - i * 10);
 
 type Props = { ma: number; ends: { start: boolean; end: boolean }; onStep: (by: 1 | -1) => void };
 
@@ -18,7 +18,7 @@ export function Ruler({ ma, ends, onStep }: Props) {
       <p className="readout" data-testid="readout">
         <strong>{formatMa(ma)}</strong> million years ago
         <span>
-          {periodAt(ma).name}, {milesWalked(ma).toFixed(2)} mile walked
+          <b className={`band ${periodAt(ma).name.toLowerCase()}`}>{periodAt(ma).name}</b> {milesWalked(ma).toFixed(2)} {ma < MILE_END ? "miles" : "mile"} walked
         </span>
       </p>
       <button type="button" aria-label="Next stop" disabled={ends.end} onClick={() => onStep(1)} className="next">
@@ -26,7 +26,7 @@ export function Ruler({ ma, ends, onStep }: Props) {
       </button>
       <div className="tape" aria-hidden="true">
         <div className="tape-strip">
-          {periods.map((period) => (
+          {allPeriods.map((period) => (
             <span key={period.name} className={`tape-band ${period.name.toLowerCase()}`} style={at(period.from, { "--span": period.from - period.to } as CSSProperties)} />
           ))}
           {tens.map((ten) => (
