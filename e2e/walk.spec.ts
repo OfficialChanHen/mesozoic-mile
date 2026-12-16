@@ -145,7 +145,7 @@ test("opening a dossier and going back returns to the same stop", async ({ page 
   await startWalk(page, "#brachiosaurus");
   await page.getByRole("link", { name: "Stegosaurus" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Stegosaurus" })).toBeVisible();
-  await page.getByRole("link", { name: "See it on the walk" }).click();
+  await page.getByRole("link", { name: /^Back to the walk/ }).click();
   await atStop(page, "brachiosaurus");
   await page.goBack();
   await page.goBack();
@@ -202,5 +202,48 @@ test.describe("without JavaScript", () => {
       expect(box.x).toBeLessThan(400);
       last = box.y;
     }
+  });
+});
+
+test.describe("coming back to the walk", () => {
+  test("from a dossier, to the same stop, with no errors on the way", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await startWalk(page, "#velociraptor");
+    await page.getByRole("link", { name: "Protoceratops" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Protoceratops" })).toBeVisible();
+    await page.getByRole("link", { name: /^Back to the walk/ }).click();
+    await atStop(page, "velociraptor");
+    await expect.poll(() => scrolledTo(page)).toBeCloseTo(10, 1);
+    expect(errors).toEqual([]);
+  });
+
+  test("after wandering through other pages, to the exact spot between two stops", async ({ page }) => {
+    await startWalk(page);
+    await scrollToProgress(page, 5.4);
+    await page.getByRole("link", { name: "Dossiers" }).click();
+    await page.getByRole("link", { name: /^Triceratops/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Triceratops" })).toBeVisible();
+    await page.getByRole("link", { name: /^Back to the walk/ }).click();
+    await expect(stage(page)).toHaveAttribute("data-ready", "true");
+    await page.waitForTimeout(1500);
+    expect(await scrolledTo(page)).toBeCloseTo(5.4, 1);
+  });
+
+  test("with the browser's own Back button, to the exact spot", async ({ page }) => {
+    await startWalk(page);
+    await scrollToProgress(page, 5.4);
+    await page.getByRole("link", { name: "Dossiers" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dinosaur dossiers");
+    await page.goBack();
+    await expect(stage(page)).toHaveAttribute("data-ready", "true");
+    await page.waitForTimeout(1500);
+    expect(await scrolledTo(page)).toBeCloseTo(5.4, 1);
+  });
+
+  test("someone who never walked isn't told to go back", async ({ page }) => {
+    await page.goto("/dinosaurs/velociraptor");
+    await expect(page.getByRole("link", { name: "See it on the walk" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Back to the walk/ })).toHaveCount(0);
   });
 });

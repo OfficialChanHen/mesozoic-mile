@@ -43,3 +43,6 @@ export function swipe(index: number, progress: number) {
   const t = Math.min(Math.max((Math.abs(ahead) - 0.22) / 0.56, 0), 1);
   return t && Math.sign(ahead) * Math.max(t * t * (3 - 2 * t), Math.abs(ahead) > 1 ? Math.abs(ahead) : 0);
 }
+
+/** The address of a stop. The first one is the front page itself. */
+export const stopHref = (index: number, stops: { id: string }[]) => (index ? `/#${stops[index].id}` : "/");

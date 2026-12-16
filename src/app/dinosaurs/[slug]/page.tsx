@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { Page } from "@/components/Page";
+import { SeeOnWalk } from "@/components/WalkLinks";
 import { CHECKED, dossiers, findDossier } from "@/data/dossiers";
 import { periods } from "@/data/periods";
 import { stops } from "@/data/stops";
@@ -58,11 +59,7 @@ export default async function DossierPage({ params }: PageProps<"/dinosaurs/[slu
           </p>
           {!dossier.dinosaur && <p className="badge">Not a dinosaur</p>}
           <p className="fact">{dossier.fact}</p>
-          <div className="actions">
-            <Link href={`/#${stop.id}`} className="button">
-              See it on the walk
-            </Link>
-          </div>
+          <SeeOnWalk stop={stop.id} />
         </div>
         <section>
           <h2>When it lived</h2>

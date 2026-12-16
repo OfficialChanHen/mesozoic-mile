@@ -1,14 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FocusEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent } from "react";
 import { Caption } from "@/components/Caption";
 import { Ruler } from "@/components/Ruler";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StopList } from "@/components/StopList";
 import { MILE_START } from "@/data/periods";
 import { stops } from "@/data/stops";
-import { clampProgress, maAt, nearestStop, restingPoint, stepFrom, swipe } from "@/lib/walk";
+import { rememberedPlace, rememberPlace } from "@/lib/place";
+import { clampProgress, maAt, nearestStop, restingPoint, stepFrom, stopHref, swipe } from "@/lib/walk";
 import { biomeAt } from "@/scene/biomes";
 import type { World } from "@/scene/world";
 
@@ -47,6 +48,7 @@ export function Walk() {
     return clampProgress((scrollY - el.offsetTop) / (el.offsetHeight / stops.length), stops.length);
   }, []);
 
+  /** Takes a point between stops too, such as 5.4. */
   const goTo = useCallback((index: number, smooth: boolean) => {
     const el = walk.current!;
     const top = el.offsetTop + (el.offsetHeight / stops.length) * index;
@@ -55,7 +57,8 @@ export function Walk() {
     motion.current.scrollToward(top, () => (bound.current = null));
   }, []);
 
-  useEffect(() => {
+  // A layout effect, so it stops listening before the next page scrolls itself to the top.
+  useLayoutEffect(() => {
     let settled: ReturnType<typeof setTimeout>;
     let gone = false;
     let stopResting: (() => void) | undefined;
@@ -73,6 +76,7 @@ export function Walk() {
 
     const follow = () => {
       const exact = scrolled();
+      rememberPlace(exact);
       const still = prefersStill();
       const to = still ? Math.round(exact) : exact;
       // A leap, such as a link to another stop, shows its new place at once. Scrolling glides there.
@@ -89,13 +93,16 @@ export function Walk() {
       clearTimeout(settled);
       settled = setTimeout(() => {
         const stop = nearestStop(scrolled(), stops.length);
-        const hash = stop ? `#${stops[stop].id}` : "";
-        if (location.hash !== hash) history.replaceState(history.state, "", location.pathname + hash);
+        const href = stopHref(stop, stops);
+        if (location.pathname + location.hash !== href) history.replaceState(history.state, "", href);
       }, 200);
     };
 
     // Wait a frame so the browser has already moved to a linked stop.
     const first = requestAnimationFrame(async () => {
+      // Coming back from another page: the address only knows the stop, so go on to the exact spot.
+      const place = rememberedPlace();
+      if (place !== null && location.pathname + location.hash === stopHref(nearestStop(place, stops.length), stops)) goTo(place, false);
       follow();
       addEventListener("scroll", follow, { passive: true });
       addEventListener("resize", follow);
@@ -122,7 +129,7 @@ export function Walk() {
       motion.current?.halt(window);
       stopResting?.();
     };
-  }, [scrolled]);
+  }, [scrolled, goTo]);
 
   useEffect(() => {
     let world: World | undefined;
