@@ -19,6 +19,10 @@ export default function About() {
       <p>
         Colors, skin and poses are educated guesses. Sizes in the landscape are evened out so small animals can be seen; dossiers show true size. The places are impressions, not maps.
       </p>
+      <p>
+        Animals at one stop shared a place and a time. Tracks suggest young Stegosaurus walked with adults. Three young Triceratops were found together, and a Velociraptor was found locked in a fight with a
+        Protoceratops. The other families, herds, packs and nests are reasonable guesses.
+      </p>
       <h2>The facts</h2>
       <p>
         Period dates come from the{" "}
@@ -28,7 +32,7 @@ export default function About() {
         . Each dossier links to its sources and says when it was checked. Where scientists disagree, it says so.
       </p>
       <h2>The models</h2>
-      <p>Every animal is built in code from a handful of measurements and drawn with three.js. No outside models, photos or artwork are used.</p>
+      <p>Every animal is built in code from a handful of measurements and drawn with three.js. Scrolling is smoothed with GSAP. No outside models, photos or artwork are used.</p>
       <h2>Who made it</h2>
       <p>{creator.name}. Corrections are welcome by email.</p>
       <div className="creator">

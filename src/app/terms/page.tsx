@@ -15,7 +15,7 @@ export default function Terms() {
         change as new fossils are found, so check the linked sources before relying on them.
       </p>
       <h2>Code and content</h2>
-      <p>The code and models are open source under the MIT License. The National Park typeface is used under the SIL Open Font License.</p>
+      <p>This site&apos;s own code and models are open source under the MIT License. GSAP is used under its standard license. The National Park typeface is used under the SIL Open Font License.</p>
       <p>Last updated December 16, 2026.</p>
     </Page>
   );

@@ -16,16 +16,18 @@ A static, scroll-driven timeline of the dinosaurs with a 3D landscape, plus a pa
 ## Where things are
 - `src/data`: stops, dossiers, period dates. All content lives here
 - `src/lib`: pure logic for dates, distance and wording
-- `src/scene`: the 3D world. `species.ts` holds each animal's measurements, `creature.ts` builds them, `biomes.ts` sets the land and sky at each stop, `cast.ts` says who stands where, `world.ts` draws it
+- `src/scene`: the 3D world. `species.ts` holds each animal's measurements, `creature.ts` builds them, `biomes.ts` sets the land and sky at each stop, `cast.ts` says who is at each stop, how old they are and what they do, `rig.ts` moves them, `world.ts` draws it
+- `src/lib/motion.ts`: the only file that uses GSAP. Loaded late, and the walk works without it
 - `src/components/Walk.tsx`: ties scrolling to the ruler, captions and scene
 
 ## Adding an animal
 1. Add its dossier with real sources. If scientists disagree, say so.
 2. Add its measurements to `species.ts`, in tenths of its length, facing +x and standing on y = 0.
-3. Run `npm run plates` and look at the result beside a published skeleton.
+3. Add it to its stop in `cast.ts` and to that stop's list in `stops.ts`. `cast.test.ts` checks that nobody overlaps, walks into deep water or walks backwards.
+4. Run `npm run plates` and look at the result beside a published skeleton.
 
 ## Limits that must hold
-- Never listen to wheel or touch events. Scrolling belongs to the visitor.
+- Never take over wheel or touch events. Scrolling belongs to the visitor: the walk only eases onto a stop that's already close, after a pause.
 - Text never depends on the 3D. Only `world.ts` and the files it imports may import three.js, and the page loads it late.
 - Period colors mean periods and nothing else.
 - No copied text, pictures or models, and nothing from games or films.

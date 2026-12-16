@@ -12,7 +12,7 @@ It works with a keyboard, with reduced motion, and without 3D.
 
 Period dates come from the [International Chronostratigraphic Chart](https://stratigraphy.org/chart/). Every dossier links to its sources and says when it was checked. Found a mistake? Please open an issue.
 
-Colors, skin and poses are educated guesses. Sizes in the landscape are evened out so small animals can be seen; dossiers show true size.
+Colors, skin and poses are educated guesses, and so are most of the families, herds and nests. Sizes in the landscape are evened out so small animals can be seen; dossiers show true size.
 
 Every animal is built in code from a few measurements. There are no outside models, photos or artwork.
 
@@ -29,4 +29,4 @@ npm run dev
 
 ## License
 
-[MIT](LICENSE). The National Park typeface is under the [SIL Open Font License](assets/fonts/OFL-NationalPark.txt).
+[MIT](LICENSE) for this site's own code and models. [GSAP](https://gsap.com/standard-license) is used under its standard no-charge license. The National Park typeface is under the [SIL Open Font License](assets/fonts/OFL-NationalPark.txt).
