@@ -4,7 +4,9 @@ The whole age of dinosaurs, laid out as a one-mile walk.
 
 **[mesozoic-mile.vercel.app](https://mesozoic-mile.vercel.app)**
 
-Scroll, swipe or use the arrows to walk from 251.9 million years ago to the asteroid. A ruler shows the date and how far you've come. 186 million years fit in the mile, so one step is about 88,000 years. Along the way are 13 stops, and each animal you meet has a dossier: where it lived, when, how big it was beside a person, its closest relatives and one fun fact.
+Scroll, swipe or use the arrows to walk from 251.9 million years ago to the asteroid. A ruler shows the date and how far you've come. 186 million years fit in the mile, so one step is about 88,000 years. Along the way are 14 stops, the last one a few steps past the end, with the birds that survived.
+
+There are 62 dossiers: a map of where each animal was found, when it lived, how big it was beside a person, its closest relatives, who else was alive and one fun fact. Search them by name, or filter by period, place, food and group. Purple is Triassic, blue is Jurassic, green is Cretaceous and orange is the Paleogene that followed.
 
 It works with a keyboard, with reduced motion, and without 3D.
 
@@ -14,7 +16,7 @@ Period dates come from the [International Chronostratigraphic Chart](https://str
 
 Colors, skin and poses are educated guesses, and so are most of the families, herds and nests. Sizes in the landscape are evened out so small animals can be seen; dossiers show true size.
 
-Every animal is built in code from a few measurements. There are no outside models, photos or artwork.
+Every animal is built in code from a few measurements. There are no outside models, photos or artwork. Fossil sites come from the [Paleobiology Database](https://paleobiodb.org/) and coastlines from [Natural Earth](https://www.naturalearthdata.com/).
 
 The site stores nothing on your device and has no cookies, ads or analytics.
 

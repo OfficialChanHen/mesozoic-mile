@@ -6,7 +6,7 @@ Mesozoic Mile: the age of dinosaurs as a one-mile walk, plus a collection of din
 
 - [x] **Tier 1:** the walk (13 stops, ruler, continuous 3D landscape), 17 dossiers, info pages, live on Vercel
 - [x] **After the first review:** gentler scrolling that rests only near a stop, captions that swipe with the scroll, and an ecosystem at each stop
-- [ ] **Tier 2:** about 60 dossiers, search and filters, linked relatives, "alive at the same time"
+- [x] **Tier 2:** 62 dossiers, search and filters, a map of fossil sites, period colors throughout, linked relatives, "alive at the same time". Also: separate stops for the impact and the birds, and a way back to the exact spot on the walk
 - [ ] **Tier 3:** the impact as the signature moment, more life in the landscape, share images per dossier
 - [ ] **Tier 4:** full pre-launch audit
 
@@ -16,13 +16,22 @@ Stop for the owner's review after each tier.
 
 - `src/data/stops.ts` and `src/data/dossiers.ts` hold all content. `src/data/periods.ts` holds the period dates.
 - `src/lib/walk.ts` turns scroll progress into a stop, a date and a distance. Progress is measured in stops (2.5 is halfway from stop 2 to stop 3).
-- The page is 13 screens tall with a sticky stage. Each screen has a mark with the stop's id, so `/#spinosaurus` links straight to it.
+- The page is 14 screens tall with a sticky stage. Each screen has a mark with the stop's id, so `/#spinosaurus` links straight to it.
 - `src/lib/motion.ts` is the only file that uses GSAP. It eases the picture after the scroll position, and eases the page onto a stop once scrolling has paused. Without it the walk still follows the scroll.
 - `src/scene` is the 3D world. It knows only about progress. `creature.ts` builds every animal from the measurements in `species.ts`, `cast.ts` says who is at each stop and what they do, and `rig.ts` moves them.
 - `npm run plates` renders the same models to `public/plates/*.webp` for the dossiers. Run it after changing a model.
 
+- `src/lib/filters.ts` searches and filters the collection in the browser, and keeps the filters in the address. `src/lib/collection.ts` works out relatives and who was alive together, at build time only.
+- `src/lib/map.ts` holds the map's projection (Equal Earth) and rough continent borders. `npm run map` uses it to draw the land, and the pages use it to place the dots.
+- `src/lib/place.ts` remembers the visitor's spot on the walk in memory. Pages opened from the walk show a bar that leads back to it. A full reload forgets it, and then the stop in the address still works.
+
 ## Decisions
 
+- **The birds stand just past the mile,** at 62.5 million years ago, the age of Tsidiiyazhi. The mile still ends at 66. The impact stop shows two animals from Hell Creek, which did live to the end.
+- **The map shows today's continents.** Fossil sites are known in modern coordinates, and a map of drifting continents would need a separate plate model. The page says so.
+- **The land is drawn as card triangles** in one cached SVG, to match the models.
+- **Period colors mark the plate, the dates, the map dots and the ruler,** always beside the period's name.
+- **Dates known only to a stage use the whole stage,** with a note. This makes "alive at the same time" a little generous.
 - **Scale:** the Mesozoic is one mile, so a 2.5 ft step is about 88,000 years.
 - **Ruler true to scale, stops evenly spaced in scroll.** Stops 1 million years apart would otherwise be unreachable, and the 40-million-year gaps empty. The ruler shows the real distance covered.
 - **The page scrolls natively and GSAP eases what follows it.** ScrollSmoother was passed over: it is off on touch by default, and the moving wrapper it needs breaks the sticky stage.
@@ -38,6 +47,11 @@ Stop for the owner's review after each tier.
 
 ## Facts to watch
 
+- Tier 2 facts come from Wikipedia, read on December 16, 2026, and fossil sites from the Paleobiology Database. They haven't been checked against a second source.
+- Stage-only dates: Ceratosaurus, Ouranosaurus, Maiasaura, Gallimimus, Tarbosaurus, Therizinosaurus. Wikipedia gives Maiasaura 86.3 to 70.6, which is wider than its stage (Campanian), so the dossier uses the stage.
+- Mamenchisaurus: the dates are for one well-dated species. Others given that name range to 114 Ma.
+- Pronunciations are our own respellings.
+- Tsidiiyazhi's skull is unknown, so its head follows living mousebirds.
 - Period boundaries: ICS chart. The Jurassic/Cretaceous boundary is 143.1 Ma in the 2024 and later charts (older sources say 145).
 - Euparkeria is a close relative of the dinosaurs' ancestors, not an ancestor. Dated to about 247 Ma, tentatively.
 - Brachiosaurus and Stegosaurus shared the Morrison Formation. Archaeopteryx is from Germany, so it has its own stop.
