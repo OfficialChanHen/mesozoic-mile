@@ -95,7 +95,10 @@ test("a dossier leads to those alive at the same time, and relatives link both w
 test("a dossier answers where, when, how big, who with, and one fun fact", async ({ page }) => {
   await page.goto("/dinosaurs/velociraptor");
   const main = page.getByRole("main");
-  for (const text of ["75 to 71 million years ago", "Mongolia and northern China", "1.5 to 2.1 m", "Swift thief", "Tsaagan", "size of a turkey"]) await expect(main).toContainText(text);
+  for (const text of ["75 to 71 million years ago", "Mongolia and northern China", "1.5 to 2.1 m", "The swift thief", "Tsaagan", "size of a turkey"]) await expect(main).toContainText(text);
+  // The pronunciation and the nickname each get a line.
+  await expect(page.locator(".dossier-intro p").nth(0)).toHaveText("veh-LOSS-ih-rap-tor");
+  await expect(page.locator(".dossier-intro p").nth(1)).toHaveText("The swift thief");
   await expect(page.getByRole("img", { name: "Velociraptor, side on" })).toBeVisible();
   await expect(main.getByRole("link", { name: /Wikipedia/ })).toHaveAttribute("rel", "noopener noreferrer");
 });
@@ -135,4 +138,43 @@ test("the creator is credited on every kind of page", async ({ page }) => {
     await expect(page.getByRole("contentinfo")).toContainText("Made by Chan Hen");
     await expect(page.getByRole("contentinfo").getByRole("link", { name: "officialchanhen@gmail.com" })).toHaveAttribute("href", "mailto:officialchanhen@gmail.com");
   }
+});
+
+test("the timeline has a dated line wherever one period gives way to the next", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const [slug, dates] of [["brachiosaurus", ["251.9", "201.4", "143.1", "66"]], ["tsidiiyazhi", ["251.9", "201.4", "143.1", "66"]]] as const) {
+    await page.goto(`/dinosaurs/${slug}`);
+    const lines = page.locator(".range-line");
+    await expect(lines).toHaveText([...dates]);
+    const at = await lines.evaluateAll((all) => all.map((line) => line.getBoundingClientRect().left));
+    const bands = await page.locator(".range-bands .band").evaluateAll((all) => all.map((band) => band.getBoundingClientRect().left));
+    bands.forEach((left, i) => expect(Math.abs(left - at[i])).toBeLessThan(2));
+    const labels = await lines.locator("span").evaluateAll((all) => all.map((label) => label.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
+    labels.slice(1).forEach((label, i) => expect(label.left).toBeGreaterThan(labels[i].right));
+  }
+});
+
+test("a switch moves the map between today and the animal's own time", async ({ page }) => {
+  await page.goto("/dinosaurs/kentrosaurus");
+  const then = page.getByRole("switch", { name: "150 million years ago" });
+  const pin = page.getByTestId("map").locator("circle").first();
+  const top = async () => Math.round((await pin.boundingBox())!.y - (await page.getByTestId("map").boundingBox())!.y);
+  const today = await top();
+  await expect(then).not.toBeChecked();
+  await expect(page.locator('[data-land="then"]')).toHaveCSS("opacity", "0");
+
+  await then.press("Space");
+  await expect(then).toBeChecked();
+  await expect(page.locator('[data-land="then"]')).toHaveCSS("opacity", "1");
+  await expect(page.locator('[data-land="now"]')).toHaveCSS("opacity", "0");
+  // East Africa has drifted north since.
+  await expect.poll(top).toBeGreaterThan(today + 10);
+
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.getByText("Today", { exact: true }).click();
+  await expect(then).not.toBeChecked();
+  await expect.poll(top).toBe(today);
+  await page.getByText("Today", { exact: true }).click();
+  await expect(then).not.toBeChecked();
 });

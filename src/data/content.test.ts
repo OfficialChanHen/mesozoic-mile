@@ -54,6 +54,8 @@ describe("dossiers", () => {
     expect(d.length[0]).toBeLessThanOrEqual(d.length[1]);
     expect(d.relatives.length).toBeGreaterThanOrEqual(2);
     expect(d.relatives.map((r) => r.name)).not.toContain(d.name);
+    expect(d.meaning).toMatch(/^The .*[^.]$/);
+    expect(d.say).not.toContain(".");
     for (const text of [d.say, d.meaning, d.weight, d.diet, d.found, d.home, d.fact, d.group]) expect(text.trim()).not.toBe("");
     expect(d.sites.length).toBeGreaterThan(0);
     expect(d.fact.length, "fact").toBeLessThanOrEqual(175);

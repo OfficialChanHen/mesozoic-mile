@@ -43,6 +43,17 @@ export default function About() {
         </a>
         , which is in the public domain.
       </p>
+      <p>
+        On a dossier, the map can also show where the plates were in the animal&apos;s time, to the nearest 5 million years. The positions come from the{" "}
+        <a href="https://doi.org/10.5281/zenodo.4485738" target="_blank" rel="noopener noreferrer">
+          plate model of Merdith and others (2021)
+        </a>
+        , used under{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">
+          CC BY 4.0
+        </a>{" "}
+        and redrawn as triangles. The coastlines are modern ones, so continents can be recognized. The real seas and shores were different, and the farther back, the less certain the positions.
+      </p>
       <h2>The models</h2>
       <p>Every animal is built in code from a handful of measurements and drawn with three.js. Scrolling is smoothed with GSAP. No outside models, photos or artwork are used.</p>
       <h2>Who made it</h2>

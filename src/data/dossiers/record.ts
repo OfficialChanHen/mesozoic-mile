@@ -6,6 +6,7 @@ export type Dossier = {
   name: string;
   dinosaur: boolean;
   say: string;
+  /** What the name means, as a nickname: "The swift thief". */
   meaning: string;
   group: string;
   kind: Kind;

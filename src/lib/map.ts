@@ -34,6 +34,9 @@ export function unproject([x, y]: Point): LngLat | null {
   return Math.abs(lng) > 180 ? null : [lng, Math.asin(Math.sin(low) / ROOT) / radians];
 }
 
+/** The past is mapped every 5 million years. This is the map nearest the middle of an animal's time. */
+export const mapDate = ({ from, to }: { from: number; to: number }) => Math.round((from + to) / 10) * 5;
+
 /** Rough borders between continents, good enough for fossil sites and a map this small. */
 export function continentOf([lng, lat]: LngLat): Continent {
   if (lat < -60) return "Antarctica";

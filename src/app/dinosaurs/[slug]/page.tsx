@@ -3,11 +3,12 @@ import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
+import { FoundMap } from "@/components/FoundMap";
 import { Page } from "@/components/Page";
 import { SeeOnWalk } from "@/components/WalkLinks";
-import { WorldMap } from "@/components/WorldMap";
+import { ancientSites } from "@/data/ancient";
 import { CHECKED, dossiers, findDossier } from "@/data/dossiers";
-import { PALEOGENE, periods } from "@/data/periods";
+import { MILE_END, PALEOGENE, periods } from "@/data/periods";
 import { stops } from "@/data/stops";
 import { aliveWith, relativesOf } from "@/lib/collection";
 import { describeLength, describeRange } from "@/lib/describe";
@@ -63,9 +64,8 @@ export default async function DossierPage({ params }: PageProps<"/dinosaurs/[slu
         </div>
         <div className="dossier-intro">
           <h1>{dossier.name}</h1>
-          <p>
-            {dossier.say}. {dossier.meaning}.
-          </p>
+          <p>{dossier.say}</p>
+          <p>{dossier.meaning}</p>
           {!dossier.dinosaur && <p className="badge">Not a dinosaur</p>}
           <p className="fact">{dossier.fact}</p>
           <SeeOnWalk stop={(stop ?? nearest).id} label={stop ? "See it on the walk" : "See its time on the walk"} />
@@ -81,20 +81,20 @@ export default async function DossierPage({ params }: PageProps<"/dinosaurs/[slu
               ))}
             </div>
             <span className="range-mark" style={{ "--from": along(dossier.from), "--to": along(dossier.to) } as CSSProperties} />
-            <div className="range-ends">
-              <span>{formatMa(start)} million years ago</span>
-              <span>{formatMa(end)}</span>
-            </div>
+            {periods.map((p) => p.from).concat(MILE_END).map((ma) => (
+              <span key={ma} className="range-line" style={{ "--at": along(ma) } as CSSProperties}>
+                <span>{formatMa(ma)}</span>
+              </span>
+            ))}
+            <p>million years ago</p>
           </div>
           {dossier.dateNote && <p className="aside">{dossier.dateNote}</p>}
         </section>
         <section>
           <h2>Where it was found</h2>
-          <WorldMap pins={[{ period: period.name, sites: dossier.sites }]} />
+          <FoundMap period={period.name} sites={dossier.sites} then={ancientSites[dossier.slug]} />
           <p>{dossier.found}.</p>
-          <p className="aside">
-            Home: {dossier.home[0].toLowerCase() + dossier.home.slice(1)}. The map shows today&apos;s continents, which have drifted since.
-          </p>
+          <p className="aside">Home: {dossier.home[0].toLowerCase() + dossier.home.slice(1)}.</p>
         </section>
         <section>
           <h2>Beside a person</h2>

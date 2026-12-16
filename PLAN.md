@@ -7,6 +7,7 @@ Mesozoic Mile: the age of dinosaurs as a one-mile walk, plus a collection of din
 - [x] **Tier 1:** the walk (13 stops, ruler, continuous 3D landscape), 17 dossiers, info pages, live on Vercel
 - [x] **After the first review:** gentler scrolling that rests only near a stop, captions that swipe with the scroll, and an ecosystem at each stop
 - [x] **Tier 2:** 62 dossiers, search and filters, a map of fossil sites, period colors throughout, linked relatives, "alive at the same time". Also: separate stops for the impact and the birds, and a way back to the exact spot on the walk
+- [x] **After the second review:** dated lines on the dossier timeline, sideways swipes on the walk, a switch to ancient plate positions, pronunciation and nickname on their own lines
 - [ ] **Tier 3:** the impact as the signature moment, more life in the landscape, share images per dossier
 - [ ] **Tier 4:** full pre-launch audit
 
@@ -28,7 +29,9 @@ Stop for the owner's review after each tier.
 ## Decisions
 
 - **The birds stand just past the mile,** at 62.5 million years ago, the age of Tsidiiyazhi. The mile still ends at 66. The impact stop shows two animals from Hell Creek, which did live to the end.
-- **The map shows today's continents.** Fossil sites are known in modern coordinates, and a map of drifting continents would need a separate plate model. The page says so.
+- **Dossier maps switch between today and the animal's own time.** The past is drawn every 5 million years (23 maps) from the plate model of Merdith and others (2021), CC BY 4.0, through the GPlates Web Service when `npm run map` is run. Visitors only ever load files from this site. It moves modern coastlines, which keeps continents recognizable but isn't the real shoreline. The collection's map stays on today's continents, because its animals span too many dates.
+- **Sideways swipes walk one stop.** Captions move sideways, so people swipe that way on phones. Scrolling up and down still works and stays with the browser (`touch-action: pan-y`). A swipe counts from 40px; less settles back.
+- **Nicknames start with "The"** and stand on their own line under the pronunciation, without periods.
 - **The land is drawn as card triangles** in one cached SVG, to match the models.
 - **Period colors mark the plate, the dates, the map dots and the ruler,** always beside the period's name.
 - **Dates known only to a stage use the whole stage,** with a note. This makes "alive at the same time" a little generous.
