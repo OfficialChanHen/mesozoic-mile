@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { stops } from "@/data/stops";
 import { between, biomeAt, biomes, type Plant } from "./biomes";
-import { casts, onStage } from "./cast";
+import { casts, nests, onStage, placeAt } from "./cast";
 import { buildCreature } from "./creature";
 import { buildLand, buildWater, heightAt, SPACING } from "./land";
 import { Facets, noise } from "./mesh";
 import { buildPlant } from "./plants";
+import { createRig } from "./rig";
 import { species } from "./species";
 
 export type World = {
@@ -18,9 +19,6 @@ export type World = {
 const FOV = 30;
 const IMPACT = stops.length - 1;
 const ERUPTIONS = stops.findIndex((stop) => stop.id === "eruptions");
-
-/** Evens out sizes so a half-meter animal and a 22-meter one can share a walk. */
-const displayLength = (meters: number) => 3 * Math.sqrt(meters);
 
 /** Lets the browser answer taps and scrolling between steps of the build. */
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
@@ -35,9 +33,7 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 320);
 
-  const time = { value: 0 };
   const card = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const hide = swaying(time);
   const glow = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false });
 
   const fill = new THREE.HemisphereLight("#ffffff", "#a08a68", 1.5);
@@ -56,7 +52,9 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
   await breathe();
   addPlants(scene, card);
   await breathe();
-  const animals = addAnimals(scene, hide);
+  const animals = addAnimals(scene);
+  addNests(scene, card);
+  const fish = addFish(scene, card);
   await breathe();
   addVolcanoes(scene, card, glow);
   const clouds = addClouds(scene);
@@ -76,7 +74,6 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
 
   return {
     draw(progress, seconds) {
-      time.value = seconds;
       const x = progress * SPACING;
       const biome = biomeAt(progress);
       const { from, to, t } = between(progress);
@@ -105,7 +102,8 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
         shadow.updateProjectionMatrix();
       }
 
-      animals(progress);
+      animals.draw(progress, seconds);
+      fish(seconds);
       clouds(x, seconds, biome.sky[1]);
       asteroid(progress);
       birds(progress, seconds);
@@ -122,7 +120,8 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) object.geometry.dispose();
       });
-      for (const material of [card, hide, glow]) material.dispose();
+      for (const material of [card, glow]) material.dispose();
+      animals.dispose();
       renderer.dispose();
     },
   };
@@ -130,39 +129,91 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
 
 const white = new THREE.Color("#ffffff");
 
-/** Bends necks and tails gently from side to side while the feet stay put. */
-function swaying(time: { value: number }) {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.time = time;
-    shader.vertexShader = `uniform float time;\n${shader.vertexShader}`.replace(
-      "#include <begin_vertex>",
-      `#include <begin_vertex>
-      transformed.z += sin(time * 1.1 + position.x * 0.4) * 0.014 * pow(abs(position.x), 1.6) * smoothstep(0.6, 2.6, position.y);
-      transformed.y += sin(time * 1.7) * 0.018 * smoothstep(1.2, 2.6, position.y);`,
-    );
-  };
-  return material;
-}
-
-function addAnimals(scene: THREE.Scene, material: THREE.Material) {
+function addAnimals(scene: THREE.Scene) {
   const models = new Map<string, THREE.BufferGeometry>();
   const herds = stops.map((stop, i) => {
-    const herd = new THREE.Group();
-    scene.add(herd);
-    for (const [slug, meters, x, z, turn] of casts[stop.id] ?? []) {
-      if (!models.has(slug)) models.set(slug, buildCreature(species[slug]));
-      const animal = new THREE.Mesh(models.get(slug), material);
-      const at = i * SPACING + x;
-      animal.position.set(at, Math.max(heightAt(at, z), -0.5), z);
-      animal.rotation.y = turn;
-      animal.scale.setScalar(displayLength(meters) / 10);
-      animal.castShadow = animal.receiveShadow = true;
-      herd.add(animal);
-    }
-    return herd;
+    const group = new THREE.Group();
+    scene.add(group);
+    const members = (casts[stop.id] ?? []).map((actor, n) => {
+      if (!models.has(actor.slug)) models.set(actor.slug, buildCreature(species[actor.slug]));
+      const model = models.get(actor.slug)!;
+      const rig = createRig(model, actor, i * 17 + n);
+      const mesh = new THREE.Mesh(model, rig.material);
+      mesh.customDepthMaterial = rig.shadow;
+      mesh.castShadow = mesh.receiveShadow = true;
+      // Necks and legs reach past the resting shape.
+      mesh.frustumCulled = false;
+      group.add(mesh);
+      return { actor, mesh, rig };
+    });
+    return { group, members };
   });
-  return (progress: number) => herds.forEach((herd, i) => (herd.visible = onStage(i, progress)));
+  return {
+    draw(progress: number, seconds: number) {
+      herds.forEach(({ group, members }, i) => {
+        group.visible = onStage(i, progress);
+        if (!group.visible) return;
+        for (const { actor, mesh, rig } of members) {
+          const place = placeAt(actor, seconds);
+          const x = i * SPACING + place.x;
+          mesh.position.set(x, Math.max(heightAt(x, place.z), -0.75) - rig.move(seconds, place.cadence) * place.scale, place.z);
+          mesh.rotation.y = place.turn;
+          mesh.scale.setScalar(place.scale);
+        }
+      });
+    },
+    dispose() {
+      for (const { members } of herds) for (const { rig } of members) rig.dispose();
+    },
+  };
+}
+
+function addNests(scene: THREE.Scene, material: THREE.Material) {
+  const mesh = new Facets();
+  const [earth, shell] = [new THREE.Color("#8d6a45"), new THREE.Color("#efe6cf")];
+  stops.forEach((stop, i) => {
+    for (const [dx, z, size] of nests[stop.id] ?? []) {
+      const x = i * SPACING + dx;
+      const y = heightAt(x, z);
+      const ring = Array.from({ length: 13 }, (_, k) => {
+        const angle = (k / 12) * Math.PI * 2;
+        return { at: [x + Math.cos(angle) * size, y + 0.1 * size, z + Math.sin(angle) * size] as [number, number, number], ry: 0.26 * size, rz: 0.26 * size };
+      });
+      mesh.tube(ring, 5, () => earth, 0.2);
+      for (let k = 0; k < 7; k++) {
+        const [angle, away] = [k * 2.4, k ? 0.5 * size : 0];
+        const at = (up: number): [number, number, number] => [x + Math.cos(angle) * away + up * 0.12 * size, y + (0.12 + up) * size, z + Math.sin(angle) * away];
+        mesh.tube([0.35, 0.95, 1, 0.35].map((share, n) => ({ at: at(n * 0.15), ry: share * 0.19 * size, rz: share * 0.19 * size })), 7, () => shell, 0.04);
+      }
+    }
+  });
+  const eggs = new THREE.Mesh(mesh.build(), material);
+  eggs.castShadow = eggs.receiveShadow = true;
+  scene.add(eggs);
+}
+
+/** What Spinosaurus is watching for. */
+function addFish(scene: THREE.Scene, material: THREE.Material) {
+  const mesh = new Facets();
+  const [scales, fin] = [new THREE.Color("#9fb3b5"), new THREE.Color("#6f8688")];
+  mesh.tube([[-0.9, 0.06], [-0.5, 0.16], [0.1, 0.27], [0.6, 0.2], [0.95, 0.03]].map(([x, r]) => ({ at: [x, 0, 0], ry: r, rz: r * 0.6 })), 6, () => scales);
+  mesh.tri([-0.85, 0, 0], [-1.35, 0.36, 0], [-1.3, -0.34, 0], fin);
+  mesh.tri([0.2, 0.24, 0], [-0.25, 0.55, 0], [-0.3, 0.18, 0], fin);
+  const river = stops.findIndex((stop) => stop.id === "spinosaurus") * SPACING;
+  const school = [0, 1, 2].map((i) => {
+    const fish = new THREE.Mesh(mesh.build(), material);
+    scene.add(fish);
+    return { fish, i };
+  });
+  return (seconds: number) => {
+    for (const { fish, i } of school) {
+      // Each leaps once every few seconds, in turn.
+      const t = ((seconds + 1.1 + i * 2.3) % 7) / 1.3;
+      fish.visible = t < 1;
+      fish.position.set(river + 3.5 + i * 2.4 + t * 2.6, -0.8 + Math.sin(Math.PI * t) * 2.3, -14.5 - i);
+      fish.rotation.z = Math.cos(Math.PI * t) * 0.95;
+    }
+  };
 }
 
 const LOW: Plant[] = ["fern", "flowers", "rock"];
@@ -177,6 +228,8 @@ function addPlants(scene: THREE.Scene, material: THREE.Material) {
   stops.forEach((stop, i) => {
     const place = biomes[stop.id];
     const [width] = place.frame;
+    // Everywhere an animal stands or walks, so no tree grows in its way.
+    const trodden = (casts[stop.id] ?? []).flatMap((actor) => (actor.loop ? Array.from({ length: 40 }, (_, n) => placeAt(actor, (n / 40) * 60)) : [{ x: actor.at[0], z: actor.at[1] }]));
     for (const [kind, count] of Object.entries(place.plants) as [Plant, number][]) {
       const spots: THREE.Matrix4[] = [];
       const low = LOW.includes(kind);
@@ -187,7 +240,7 @@ function addPlants(scene: THREE.Scene, material: THREE.Material) {
         const clear = Math.abs(x) < width * 0.48 && depth < (low ? 4 : 13) && depth > -width * 0.2;
         const [wx, z] = [i * SPACING + x, -depth];
         const y = heightAt(wx, z);
-        const hides = !low && (casts[stop.id] ?? []).some(([, , ax, az]) => Math.abs(x - ax) < 5.5 && depth < -az + 4);
+        const hides = trodden.some((spot) => Math.hypot(spot.x - x, spot.z + depth) < (low ? 1 : 3)) || (!low && depth < 15 && trodden.some((spot) => spot.z < -depth && Math.abs(spot.x - x) < 1.2));
         if (clear || hides || y < -0.35) continue;
         const size = (0.65 + next() * 0.7) * (low && width < 10 ? 0.7 : 1);
         turn.setFromAxisAngle(up, next() * Math.PI * 2);

@@ -29,6 +29,22 @@ describe.each(Object.entries(species))("%s", (_, spec) => {
     expect(box.max.z + box.min.z).toBeCloseTo(0, 1);
   });
 
+  test("has legs that swing from the hip and a neck that bends, and the rest stays put", () => {
+    const limb = geometry.getAttribute("limb");
+    const neck = geometry.getAttribute("neck");
+    const phases = new Set<number>();
+    let [still, head] = [0, 0];
+    for (let i = 0; i < position.count; i++) {
+      if (limb.getW(i)) phases.add(Math.round(limb.getZ(i) * 10));
+      else if (!neck.getX(i)) still++;
+      if (neck.getX(i) === 1) head++;
+    }
+    expect(phases.size).toBeGreaterThanOrEqual(2);
+    expect(still).toBeGreaterThan(100);
+    expect(head).toBeGreaterThan(100);
+    expect(geometry.userData.reach).toBeLessThan(0);
+  });
+
   test("is light enough for a phone", () => {
     expect(position.count / 3).toBeLessThan(6000);
   });

@@ -47,6 +47,10 @@ export type Extra =
   | { kind: "thumbSpike"; size: number }
   | { kind: "scutes"; size: number };
 
+export type Joints = { shoulder: [number, number]; skull: [number, number]; hip: number; reach: number };
+
+const onHead: Extra["kind"][] = ["frill", "horns", "crests"];
+
 type Spine = ReturnType<typeof smoothRings>;
 
 export function buildCreature(spec: Species) {
@@ -64,10 +68,20 @@ export function buildCreature(spec: Species) {
     return color;
   };
 
+  const { head, fore } = spec;
   const spine = smoothRings(spec.spine, 34);
+  const shoulderX = fore.at[0] + 0.15;
+  const shoulder: [number, number] = [shoulderX, spine.reduce((best, ring) => (Math.abs(ring.at[0] - shoulderX) < Math.abs(best.at[0] - shoulderX) ? ring : best)).at[1]];
+  const [toHeadX, toHeadY] = [head.at[0] - shoulder[0], head.at[1] - shoulder[1]];
+  const body = {
+    neck: ([x, y]: P3) => {
+      const t = Math.min(Math.max(((x - shoulder[0]) * toHeadX + (y - shoulder[1]) * toHeadY) / (toHeadX ** 2 + toHeadY ** 2), 0), 1);
+      return t * t * (3 - 2 * t);
+    },
+  };
+  mesh.part = body;
   mesh.tube(spine, 10, skin);
-
-  const { head } = spec;
+  mesh.part = { neck: 1 };
   const [cos, sin] = [Math.cos(head.pitch), Math.sin(head.pitch)];
   /** A point on the skull: along the snout, up from its middle, and out to the side. */
   const skull = (along: number, up: number, out = 0): P3 => {
@@ -108,8 +122,18 @@ export function buildCreature(spec: Species) {
     addLimb(mesh, spec.hind, side, limbColor, horn, side * 0.34);
     addLimb(mesh, spec.fore, side, limbColor, horn, side * -0.3);
   }
-  for (const extra of spec.extras ?? []) addExtra(mesh, extra, { spec, spine, skull, back, mark, horn });
-  return mesh.build();
+  for (const extra of spec.extras ?? []) {
+    mesh.part = onHead.includes(extra.kind) ? { neck: 1 } : body;
+    addExtra(mesh, extra, { spec, spine, skull, back, mark, horn });
+  }
+
+  const geometry = mesh.build();
+  const snout = skull(1, 0);
+  const [dx, dy] = [snout[0] - shoulder[0], snout[1] - shoulder[1]];
+  const down = Math.asin(Math.max((0.4 - shoulder[1]) / Math.hypot(dx, dy), -1));
+  /** Joints the scene needs to move the animal. `reach` turns the neck until the mouth is at the ground. */
+  geometry.userData = { shoulder, skull: head.at, hip: spec.hind.at[1], reach: Math.max(down - Math.atan2(dy, dx), -1.5) } satisfies Joints;
+  return geometry;
 }
 
 /** `stride` moves one foot ahead of the other so the animal looks mid-step. */
@@ -118,8 +142,11 @@ function addLimb(mesh: Facets, limb: Limb, side: number, color: Color, claw: Col
   const r = limb.radius;
   const z = side * limb.z;
   const paint = () => color;
+  const hind = stride * side > 0;
+  const phase = (side > 0 ? 0 : Math.PI) + (hind ? 0 : Math.PI / 2);
 
   if (limb.pose === "arm") {
+    mesh.part = { limb: [x, h, phase, 0.3] };
     const reach = limb.reach ?? 1;
     const elbow: P3 = [x - reach * 0.22, h - reach * 0.48, z * 1.18];
     const wrist: P3 = [x + reach * 0.3, h - reach * 0.72, z * 1.08];
@@ -130,6 +157,7 @@ function addLimb(mesh: Facets, limb: Limb, side: number, color: Color, claw: Col
   }
 
   const s = stride * h * (limb.pose === "bird" ? 0.85 : 0.5);
+  mesh.part = { limb: [x, h, phase, 1], stride: s / h };
   if (limb.pose === "pillar") {
     const foot: P3 = [x + s, 0.02, z];
     mesh.tube(
@@ -276,6 +304,7 @@ function addExtra(mesh: Facets, extra: Extra, { spec, spine, skull, back, mark, 
       const { at, z, reach = 1 } = spec.fore;
       for (const side of [-1, 1]) {
         const shoulder: P3 = [at[0], at[1], side * z];
+        mesh.part = { limb: [at[0], at[1], side > 0 ? Math.PI / 2 : Math.PI * 1.5, 0.3] };
         const hand: P3 = [at[0] + reach * 0.3, at[1] - reach * 0.66, side * z * 1.25];
         const feathers = 9;
         for (let i = 0; i < feathers; i++) {

@@ -8,6 +8,15 @@ export function noise(n: number) {
   return s - Math.floor(s);
 }
 
+export type Part = {
+  /** Hip or shoulder x and y, where in the step this leg is (radians), and how far it swings. */
+  limb?: [x: number, y: number, phase: number, swing: number];
+  /** 0 on the body, 1 on the head. */
+  neck?: number | ((point: P3) => number);
+  /** How far forward the leg is already drawn, in radians. */
+  stride?: number;
+};
+
 /**
  * Collects flat-colored triangles for one mesh. Each facet gets its own slight
  * shade, which is what makes the models look cut from card.
@@ -16,11 +25,20 @@ export class Facets {
   private positions: number[] = [];
   private colors: number[] = [];
   private count = 0;
+  private limbs: number[] = [];
+  private necks: number[] = [];
+  /** Set while building something that moves: which joint the next facets hang from. */
+  part?: Part;
 
   tri(a: P3, b: P3, c: P3, color: Color, jitter = 0.09) {
     const shade = 1 + (noise(this.count++) - 0.5) * 2 * jitter;
     for (const p of [a, b, c]) {
       this.positions.push(...p);
+      if (this.part) {
+        const { limb, neck, stride = 0 } = this.part;
+        this.limbs.push(...(limb ?? [0, 0, 0, 0]));
+        this.necks.push(typeof neck === "function" ? neck(p) : (neck ?? 0), stride);
+      }
       this.colors.push(color.r * shade, color.g * shade, color.b * shade);
     }
   }
@@ -68,6 +86,10 @@ export class Facets {
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new Float32BufferAttribute(this.positions, 3));
     geometry.setAttribute("color", new Float32BufferAttribute(this.colors, 3));
+    if (this.limbs.length) {
+      geometry.setAttribute("limb", new Float32BufferAttribute(this.limbs, 4));
+      geometry.setAttribute("neck", new Float32BufferAttribute(this.necks, 2));
+    }
     geometry.computeVertexNormals();
     return geometry;
   }

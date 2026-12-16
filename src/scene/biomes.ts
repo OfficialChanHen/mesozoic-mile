@@ -30,11 +30,11 @@ export const biomes: Record<string, Place> = {
   },
   euparkeria: {
     sky: ["#5f93a6", "#ecd9ae"], sun: "#fff0c8", light: [2.7, 1.5], ground: ["#b07a4c", "#93693f"], hills: 4, mountains: 11, water: 0.25, sea: "#5f8f8c", haze: 130,
-    plants: { horsetail: 26, fern: 40, rock: 18, dead: 5 }, frame: [5, 2.9],
+    plants: { horsetail: 26, fern: 40, rock: 18, dead: 5 }, frame: [5.4, 3.1],
   },
   eoraptor: {
     sky: ["#4f8fb0", "#f0dfba"], sun: "#fff0d0", light: [2.7, 1.5], ground: ["#a86a45", "#7d7a42"], hills: 6, mountains: 22, water: 0.15, sea: "#5c8c86", haze: 150,
-    plants: { conifer: 34, fern: 46, cycad: 22, horsetail: 14, rock: 12 }, frame: [6, 3.9],
+    plants: { conifer: 34, fern: 46, cycad: 22, horsetail: 14, rock: 12 }, frame: [7, 4.3],
   },
   plateosaurus: {
     sky: ["#4a90bd", "#e9e3c4"], sun: "#fff4d8", light: [2.8, 1.5], ground: ["#b08a55", "#8d8a4c"], hills: 5, mountains: 12, water: 0.1, sea: "#5c8c8a", haze: 150,
@@ -66,7 +66,7 @@ export const biomes: Record<string, Place> = {
   },
   velociraptor: {
     sky: ["#4f9ac4", "#f6ddb0"], sun: "#fff0cc", light: [3.1, 1.6], ground: ["#d9a662", "#c98f4f"], hills: 9, mountains: 8, water: 0, sea: "#5c9a94", haze: 130,
-    plants: { rock: 14, dead: 5, fern: 8 }, frame: [6.6, 4.1],
+    plants: { rock: 14, dead: 5, fern: 8 }, frame: [9.4, 5],
   },
   tyrannosaurus: {
     sky: ["#4a7fb0", "#f2cfa4"], sun: "#ffdfae", light: [2.6, 1.5], ground: ["#64803f", "#7d7a42"], hills: 5, mountains: 17, water: 0.2, sea: "#4f8390", haze: 140,
